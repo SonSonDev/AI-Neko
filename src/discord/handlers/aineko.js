@@ -1,4 +1,4 @@
-import { ChannelType, MessageFlags } from 'discord.js';
+import { MessageFlags } from 'discord.js';
 import { commandCopy, messages } from '../../strings.js';
 import { addThread } from '../threadStore.js';
 import { runExclusive } from '../../threadQueue.js';
@@ -20,14 +20,17 @@ export function attachAinekoCommand(client) {
       const prompt = interaction.options.getString(commandCopy.aineko.promptOption.name, true);
       await interaction.deferReply();
 
-      const thread = await interaction.channel.threads.create({
+      const replyMessage = await interaction.editReply(messages.aineko.promptPosted(prompt));
+
+      // Thread créé à partir du message de réponse (plutôt qu'un thread
+      // "flottant" du salon) : Discord l'affiche en aperçu sous le message
+      // au lieu de poster un message système séparé "X a commencé un fil".
+      const thread = await replyMessage.startThread({
         name: prompt.slice(0, 90),
-        type: ChannelType.PublicThread,
         reason: messages.aineko.threadReason(interaction.user.tag),
       });
 
       await addThread(thread.id);
-      await interaction.editReply(messages.aineko.threadStarted(thread));
 
       await runExclusive(thread.id, () =>
         answerInThread(thread, () => [{ role: 'user', parts: [{ text: prompt }] }]),

@@ -25,7 +25,7 @@ export const messages = {
   aineko: {
     wrongChannelType: 'Cette commande doit être utilisée dans un salon textuel (pas dans un thread).',
     threadReason: (userTag) => `Thread aineko démarré par ${userTag}`,
-    threadStarted: (thread) => `Discussion démarrée dans ${thread}`,
+    promptPosted: (prompt) => `**Prompt :** ${prompt}`,
     commandError: 'Erreur dans /aineko:',
   },
   gemini: {
