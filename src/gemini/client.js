@@ -3,16 +3,46 @@ import { systemInstruction } from './persona.js';
 import { webSearchTool, executeWebSearch } from './webSearchTool.js';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.6-flash';
 const MAX_TOOL_ROUNDS = 4;
 const MAX_DISPLAYED_SOURCES = 5;
 
-function generate(contents) {
-  return ai.models.generateContent({
-    model: MODEL,
-    contents,
-    config: { systemInstruction, tools: [webSearchTool] },
-  });
+// Modèle principal + modèles de secours essayés dans l'ordre si le
+// précédent échoue. Personnalisable via GEMINI_MODEL (principal) et
+// GEMINI_FALLBACK_MODELS (liste séparée par des virgules).
+const PRIMARY_MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.6-flash';
+const FALLBACK_MODELS = (
+  process.env.GEMINI_FALLBACK_MODELS ??
+  'gemini-3.5-flash,gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash'
+)
+  .split(',')
+  .map((m) => m.trim())
+  .filter(Boolean);
+const MODEL_CHAIN = [PRIMARY_MODEL, ...FALLBACK_MODELS.filter((m) => m !== PRIMARY_MODEL)];
+
+// 429 = quota atteint, 503 = modèle temporairement surchargé, 404 = modèle
+// inexistant/retiré (ex: un ID de la chaîne qui n'est plus disponible) —
+// dans les trois cas, ça vaut le coup d'essayer le modèle suivant plutôt que
+// de faire échouer toute la requête.
+function isRetryableError(err) {
+  return err?.status === 429 || err?.status === 503 || err?.status === 404;
+}
+
+async function generate(contents) {
+  let lastErr;
+  for (const model of MODEL_CHAIN) {
+    try {
+      return await ai.models.generateContent({
+        model,
+        contents,
+        config: { systemInstruction, tools: [webSearchTool] },
+      });
+    } catch (err) {
+      if (!isRetryableError(err)) throw err;
+      console.warn(`Modèle ${model} indisponible (${err.status}), passage au modèle suivant...`);
+      lastErr = err;
+    }
+  }
+  throw lastErr;
 }
 
 export async function askGemini(initialContents) {

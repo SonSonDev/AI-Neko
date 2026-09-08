@@ -31,8 +31,11 @@ Bot Discord permettant de discuter avec Gemini AI dans des threads dédiés, cr�
 ## Pistes futures (hors scope actuel)
 - Envoi de fichiers/images à Gemini (l'API est multimodale, mais non branché sur les pièces jointes Discord)
 - Emojis personnalisés du serveur dans les réponses du bot
-- Retry automatique avec backoff sur les erreurs 429 (rate limit) de l'API Gemini
 - Limite configurable de l'historique envoyé (si l'historique complet devient un problème de quota/latence en usage réel)
+
+## Modèles et tarification
+- La doc officielle (`ai.google.dev/gemini-api/docs/rate-limits`) ne publie pas de liste statique des modèles gratuits : les limites RPM/TPM/RPD sont spécifiques au projet et visibles en direct sur [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) (page authentifiée) — s'y référer plutôt qu'à des blogs tiers, qui se sont avérés peu fiables sur ce sujet dans cette conversation
+- Modèles confirmés disponibles sur ce compte (via `ai.models.list()`), non-exhaustif : `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.5-flash-lite`, `gemini-flash-latest`, `gemini-flash-lite-latest`, `gemini-3.1-flash-lite`, `gemini-3.5-flash`, `gemini-3.6-flash`, `gemini-3.7-flash`, `gemini-3.8-flash`, entre autres
 
 ## Sécurité
 - `.env` contient `GEMINI_API_KEY` et `DISCORD_BOT_TOKEN` → ne jamais commit, `.gitignore` en place
@@ -77,7 +80,7 @@ Principe : chaque dossier ignore les détails internes des autres — `tavily/` 
 
 ### Comportement
 - `discord/threadStore.js` : persistance JSON des threads créés par le bot
-- `gemini/client.js` : modèle par défaut `gemini-3.6-flash` (surchargeable via `GEMINI_MODEL`) ; recherche web via **function calling** (le grounding natif `googleSearch` de Gemini a été abandonné — indisponible/non fonctionnel sur ce compte) — Gemini décide quand appeler l'outil `web_search` (déclaré dans `webSearchTool.js`), qui interroge **Tavily** (3 résultats max par recherche) ; boucle jusqu'à 4 tours d'appels d'outils ; sources dédupliquées et plafonnées à 5 dans le pied de réponse (`**Sources :**`)
+- `gemini/client.js` : modèle par défaut `gemini-3.6-flash` (surchargeable via `GEMINI_MODEL`), avec **bascule automatique** sur une chaîne de modèles de secours (`GEMINI_FALLBACK_MODELS`, ordre voulu par l'utilisateur : `gemini-3.5-flash,gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash`) si le modèle courant renvoie 429 (quota atteint), 503 (surcharge temporaire) ou 404 (modèle inexistant/retiré) — `gemini-2.0-flash` n'apparaît pas dans la liste des modèles confirmés disponibles sur ce compte, d'où la prise en charge du 404 pour sauter au suivant sans casser la chaîne ; testé en conditions réelles, un vrai 429 a déclenché la bascule avec succès ; recherche web via **function calling** (le grounding natif `googleSearch` de Gemini a été abandonné — indisponible/non fonctionnel sur ce compte) — Gemini décide quand appeler l'outil `web_search` (déclaré dans `webSearchTool.js`), qui interroge **Tavily** (3 résultats max par recherche) ; boucle jusqu'à 4 tours d'appels d'outils ; sources dédupliquées et plafonnées à 5 dans le pied de réponse (`**Sources :**`)
 - Point technique important : le tour du modèle contenant l'appel de fonction doit être renvoyé **tel quel** (`response.candidates[0].content`, pas reconstruit à la main) pour conserver le `thought_signature` exigé par l'API entre deux appels — sinon erreur 400
 - `gemini/persona.js` : instruction système — persona "Neko", ton blasé/fainéant inspiré de Yaniko Satō ("Yanineko", *Chainsmoker Cat*), tic verbal "nya"/"nyaaaa" (nombre de "a" variable), règles de formatage Discord, consignes de recherche (croiser les sources, chercher aussi en japonais/chinois si le sujet en vient probablement) ; les traits littéraux du personnage (cigarette, hygiène, cracher) ont été volontairement exclus ; la personnalité n'affecte QUE le vocabulaire — pas de phrases de remplissage mettant en scène le personnage (ex: pas de plainte sur l'effort à fournir)
 - `discordToGemini.js` : fusionne les messages consécutifs de même rôle (ex: 2 personnes qui écrivent avant que le bot ait répondu) avec préfixe du pseudo, pour respecter l'alternance stricte user/model attendue par l'API
@@ -117,3 +120,5 @@ Principe : chaque dossier ignore les détails internes des autres — `tavily/` 
 - 2026-09-08 : réorganisation complète du code en dossiers isolés par domaine (`discord/`, `gemini/`, `tavily/`), `index.js` réduit à un point d'assemblage ; testé (`gemini/client.js` fonctionne après le déplacement)
 - 2026-09-08 : persona resserrée — la personnalité n'affecte que le vocabulaire, plus de phrases de remplissage mettant en scène le personnage (ex: plainte sur l'effort à fournir)
 - 2026-09-08 : correction `/aineko` — thread créé depuis le message de réponse (`message.startThread()`) au lieu d'un thread flottant du salon, pour éviter le message système en double ("X a commencé un fil")
+- 2026-09-08 : ajout de la bascule automatique de modèle Gemini sur erreur 429/503 (`GEMINI_FALLBACK_MODELS`) ; testé en conditions réelles avec un vrai 429 sur `gemini-3.6-flash`
+- 2026-09-08 : chaîne de secours réordonnée selon la préférence utilisateur (3.6 → 3.5 → 3.1 lite → 3.5 lite → 2.5 → 2.0) ; ajout du 404 comme déclencheur de bascule (`gemini-2.0-flash` n'étant pas confirmé disponible sur ce compte)
