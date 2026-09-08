@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { REST, Routes } from 'discord.js';
-import { messages } from './strings.js';
+import { messages } from '../strings.js';
 
 // Supprime les commandes globales (utile après être passé à un enregistrement
 // par serveur, pour éliminer les doublons commande-globale + commande-serveur).

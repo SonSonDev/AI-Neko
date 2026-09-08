@@ -1,5 +1,5 @@
 import { SlashCommandBuilder } from 'discord.js';
-import { commandCopy } from './strings.js';
+import { commandCopy } from '../strings.js';
 
 export const commands = [
   new SlashCommandBuilder()

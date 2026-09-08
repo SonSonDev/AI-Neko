@@ -1,5 +1,5 @@
 import { AttachmentBuilder } from 'discord.js';
-import { messages as copy } from './strings.js';
+import { messages as copy } from '../strings.js';
 
 const DISCORD_MESSAGE_LIMIT = 2000;
 const TRUNCATION_SUFFIX = '…';

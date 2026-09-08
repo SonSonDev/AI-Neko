@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { REST, Routes } from 'discord.js';
 import { commands } from './commands.js';
-import { messages } from './strings.js';
+import { messages } from '../strings.js';
 
 // Optionnel : le bot enregistre déjà ses commandes par serveur au démarrage
 // (voir src/index.js). Ce script sert uniquement à un déploiement global
