@@ -27,7 +27,10 @@ Up to 3000 messages are read; on a longer window the newest are kept and the ans
 channel and read its history, nothing more.
 
 **Privacy.** The text of the messages in the window, written by people who never talked to the bot, is sent to Google
-(Gemini) to be summarised. The bot does not keep it. Tell your members before enabling the command on a server.
+(Gemini) to be summarised. The bot does not keep it, but **on Google's free tier, Google may use what it receives to
+improve its products** (the pricing page says "used to improve our products: yes" for the free tier, "no" for paid).
+The same applies to every message the bot sends to Gemini in a thread. If that is not acceptable for your members,
+use a billed project. Tell your members before enabling the command on a server.
 
 ## Requirements
 - Node.js 22 or newer (24 LTS recommended, see `.nvmrc`).

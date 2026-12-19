@@ -3,6 +3,20 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — Default fallback chain cleaned up after checking Google's pages
+Checked the pricing and deprecation pages. `gemini-3.5-flash` is no longer served on its own (the endpoint routes to
+`gemini-3.6-flash`), `gemini-2.5-flash` was shut down on 2026-12-01 (routes to `gemini-3.5-flash-lite`) and
+`gemini-2.0-flash` on 2026-06-01. As fallbacks they only repeated a failed call. New default chain:
+`gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`; all three list a free tier.
+- `gemini-3.1-flash-lite` is listed to stop on 2027-05-07 at the earliest (replacement `gemini-3.5-flash-lite`): revisit
+  before then (BACKLOG).
+- "Free" depends on the Google project, not the model: on a billed project every call is paid (`gemini-3.6-flash`:
+  0.75 / 3.75 USD per million input / output tokens until 2026-12-31, doubling on 2027-01-01).
+- Free tier terms say content is used to improve Google's products. README and SPEC now say so, because `/synthese`
+  sends messages of people who never talked to the bot.
+- Per-model free quotas are not published in the docs (they are per project, see AI Studio) and are "not guaranteed".
+  The order of the chain was the developer's choice (2026-09-08); only the dead entries were removed.
+
 ## 2026-12-19 — `/synthese`: summary of a channel since a time
 Developer's request: summarise a conversation from a given time. Decided with the developer: **public answer in the
 channel**, in the message when it fits, otherwise `synthese.md` attached. Recommended and applied:

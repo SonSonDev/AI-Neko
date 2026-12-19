@@ -5,8 +5,11 @@ import { messages } from '../strings.js';
 // échoue. Personnalisable via GEMINI_MODEL (principal) et GEMINI_FALLBACK_MODELS
 // (liste séparée par des virgules).
 const DEFAULT_PRIMARY_MODEL = 'gemini-3.6-flash';
-const DEFAULT_FALLBACK_MODELS =
-  'gemini-3.5-flash,gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash';
+// Checked 2026-12-19 on Google's pricing and deprecation pages: three distinct models with a free tier.
+// gemini-3.5-flash only redirects to gemini-3.6-flash, gemini-2.5-flash is shut down (redirects to
+// gemini-3.5-flash-lite) and gemini-2.0-flash is shut down, so none of them is a real fallback.
+// gemini-3.1-flash-lite is announced to stop on 2027-05-07 at the earliest: replace it before then.
+const DEFAULT_FALLBACK_MODELS = 'gemini-3.5-flash-lite,gemini-3.1-flash-lite';
 
 // Main model first, then the fallbacks in order, without repeating the main one.
 export function buildModelChain(primary, fallbackList) {

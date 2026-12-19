@@ -43,7 +43,8 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
 - The system instruction ends with the **participants of the thread** (display name, plus username when different), so
   the model can tell that "Alice, what do you think?" or `@Alice` talks to a given person. People who left the server
   or were only mentioned are included.
-- Models: main model `GEMINI_MODEL` (default `gemini-3.6-flash`), then `GEMINI_FALLBACK_MODELS` in order, duplicates
+- Models: main model `GEMINI_MODEL` (default `gemini-3.6-flash`), then `GEMINI_FALLBACK_MODELS` in order (default
+  `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`; all three have a free tier, checked 2026-12-19), duplicates
   of the main model removed. The next model is tried on HTTP **429** (quota), **503** (overload) or **404** (unknown or
   retired model). Any other error aborts the request. When the whole chain fails, the last error is raised.
 - Web search by function calling: one declared tool `web_search(query)`, run through Tavily (3 results per call).
@@ -97,7 +98,7 @@ up to now. Public answer; works wherever the bot can see the channel and read it
   included) is attached as `synthese.md`. No mention can ping (client default). Errors: missing access or permission
   gets a specific message, anything else the generic one.
 - **Privacy**: the text of every message in the window, from people who never spoke to the bot, is sent to Google
-  (Gemini). It is not stored by the bot.
+  (Gemini). It is not stored by the bot. On the free tier Google may use it to improve its products (paid tier: no).
 
 ## 8. Command registration — done
 - Both commands (`/aineko`, `/synthese`), per server, automatically: on `clientReady` for every guild the bot is in, and on `guildCreate` for new ones.

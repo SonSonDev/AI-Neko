@@ -45,6 +45,9 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
   header form and move to it if recommended.
 
 ## P3 — Maintenance and evolution
+- **Model ids expire.** `gemini-3.1-flash-lite` is announced to stop on 2027-05-07 at the earliest. Re-check the
+  deprecation and pricing pages at each dependency review and before that date; consider logging a warning when a model
+  of the chain answers 404 so a retired id is noticed instead of silently skipped.
 - **Linter and formatter.** Pick one (for example Biome or ESLint + Prettier), log the choice in DECISIONS, add the
   script and run it before each commit.
 - **English code comments** ❓. Translate the comments only; copy stays French.
