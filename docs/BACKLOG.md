@@ -15,6 +15,10 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
   missing) so that updates and service managers cannot move the data. Document it in `.env.example`.
 
 ## P2 — Reliability and cost
+- **No time limit on external calls.** Neither the Gemini SDK call nor the Tavily `fetch` has a timeout, and a search can
+  chain up to 4 rounds. A hung call blocks the thread's queue for as long as it hangs (a 10-minute answer was seen).
+  Add a timeout per model attempt (then move to the next model), a timeout on Tavily, and a clear message in the
+  thread. First read the per-step timings now logged to see which call it was.
 - **Verify live that an edit with a mention does not notify**, then keep or drop the send-and-delete path in
   `answerInThread`. Also check that the `members.fetch` lookups behave on a large server (one request per distinct
   author, no `GuildMembers` intent used).

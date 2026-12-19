@@ -1,4 +1,4 @@
-import { generate } from './models.js';
+import { generateSummary } from './models.js';
 
 // Neutral on purpose: a summary is read by the whole channel, so no persona and no web search.
 export const summaryInstruction = `Tu résumes une conversation Discord. Tu réponds en français.
@@ -19,7 +19,7 @@ export function buildSummaryContents(transcript, { channelName, from, to, count 
 }
 
 export async function summarizeTranscript(transcript, meta) {
-  const response = await generate(buildSummaryContents(transcript, meta), {
+  const response = await generateSummary(buildSummaryContents(transcript, meta), {
     systemInstruction: summaryInstruction,
   });
   return response.text ?? '';

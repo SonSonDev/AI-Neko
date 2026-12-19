@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildModelChain, createGenerator, isRetryableError } from '../src/gemini/models.js';
+import { buildModelChain, createGenerator, isRetryableError, resolveChains } from '../src/gemini/models.js';
 
 const apiError = (status) => Object.assign(new Error(`HTTP ${status}`), { status });
 
@@ -59,4 +59,26 @@ test('when every model fails, the last error is thrown', async (t) => {
   const sdk = fakeSdk({ m1: apiError(429), m2: apiError(503) });
   const generate = createGenerator(sdk.generateContent, ['m1', 'm2'], () => {});
   await assert.rejects(generate([], {}), /HTTP 503/);
+});
+
+test('resolveChains: defaults are distinct models, with the summary model first for /synthese', () => {
+  const { chat, summary } = resolveChains({});
+  assert.deepEqual(chat, ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+  assert.deepEqual(summary, ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite']);
+  for (const chain of [chat, summary]) assert.equal(new Set(chain).size, chain.length);
+});
+
+test('resolveChains: the environment overrides every part, and the summary chain never repeats a model', () => {
+  const { chat, summary } = resolveChains({
+    GEMINI_MODEL: 'a',
+    GEMINI_FALLBACK_MODELS: 'b, c',
+    GEMINI_SUMMARY_MODEL: 'c',
+  });
+  assert.deepEqual(chat, ['a', 'b', 'c']);
+  assert.deepEqual(summary, ['c', 'a', 'b']);
+});
+
+test('resolveChains: an empty fallback list means no fallback; an empty main model falls back to the default', () => {
+  assert.deepEqual(resolveChains({ GEMINI_MODEL: 'a', GEMINI_FALLBACK_MODELS: '' }).chat, ['a']);
+  assert.equal(resolveChains({ GEMINI_MODEL: '' }).chat[0], 'gemini-3.8-flash');
 });

@@ -43,8 +43,9 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
 - The system instruction ends with the **participants of the thread** (display name, plus username when different), so
   the model can tell that "Alice, what do you think?" or `@Alice` talks to a given person. People who left the server
   or were only mentioned are included.
-- Models: main model `GEMINI_MODEL` (default `gemini-3.6-flash`), then `GEMINI_FALLBACK_MODELS` in order (default
-  `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`; all three have a free tier, checked 2026-12-19), duplicates
+- Models: main model `GEMINI_MODEL` (default `gemini-3.8-flash`), then `GEMINI_FALLBACK_MODELS` in order (default
+  `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`; all four have a free tier, checked 2026-12-19),
+  duplicates
   of the main model removed. The next model is tried on HTTP **429** (quota), **503** (overload) or **404** (unknown or
   retired model). Any other error aborts the request. When the whole chain fails, the last error is raised.
 - Web search by function calling: one declared tool `web_search(query)`, run through Tavily (3 results per call).
@@ -92,7 +93,8 @@ up to now. Public answer; works wherever the bot can see the channel and read it
   (`[pièces jointes : …]`, content not read). System messages and empty messages are skipped. Beyond **400 000
   characters** the oldest lines are dropped (and reported).
 - **Model call**: one request, no web search, neutral summariser prompt (no persona): overview, topics, decisions,
-  open questions, names written without `@`, usually under 1500 characters. Same model chain as chat.
+  open questions, names written without `@`, usually under 1500 characters. Model: `GEMINI_SUMMARY_MODEL` (default
+  `gemini-3.5-flash-lite`) first, then the whole chat chain if it fails.
 - **Answer**: `**📝 Synthèse** — N message(s), du <first> au <last>`, plus a warning line when the window was cut, then
   the summary. Within 2000 characters it is the message; otherwise the message is cut and the full text (header
   included) is attached as `synthese.md`. No mention can ping (client default). Errors: missing access or permission

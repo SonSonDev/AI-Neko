@@ -67,7 +67,8 @@ commented list.
 | `GEMINI_API_KEY` | yes | Gemini API |
 | `TAVILY_API_KEY` | yes | Web search tool |
 | `TIME_ZONE` | no | Time zone for `/synthese` (default `Europe/Paris`) |
-| `GEMINI_MODEL` | no | Main model (default `gemini-3.6-flash`) |
+| `GEMINI_MODEL` | no | Chat model (default `gemini-3.8-flash`) |
+| `GEMINI_SUMMARY_MODEL` | no | Model `/synthese` tries first (default `gemini-3.5-flash-lite`) |
 | `GEMINI_FALLBACK_MODELS` | no | Comma-separated models tried when the current one answers 429, 503 or 404 |
 | `DISCORD_CLIENT_ID` | no | Only for `npm run deploy-commands` and `npm run clear-global-commands` |
 

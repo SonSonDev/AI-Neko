@@ -3,11 +3,25 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — Newer default model; a lighter one for summaries
+A chat answer took about 10 minutes. The cause is not established (timings were requested; see BACKLOG on timeouts),
+but the checked pricing page shows the bot was on the *previous generation* Flash while `gemini-3.8-flash` ("most
+intelligent Flash") is free and was already listed as available on the account. Decided with the developer:
+- Chat chain: `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`.
+- `/synthese` starts with `gemini-3.5-flash-lite` (`GEMINI_SUMMARY_MODEL`), then the chat chain: a summary needs less
+  intelligence and the lite model is meant for high volume and cost efficiency.
+- **Not measured**: the page gives no speed figures, so neither change is proven to be faster; quality of lite
+  summaries is to be judged on real conversations. Both models stay overridable from the environment.
+- Gemini 4 Hydrogen and Helium are also free; not adopted (no reason yet to leave the Flash line). Gemini 4 Neon and
+  Carbon are paid only. Other providers (Groq, OpenRouter, Cerebras, Mistral) were looked at through third-party
+  comparisons only: Groq is the one credible alternative for speed; it would mean rewriting `gemini/`. Not done.
+
 ## 2026-12-19 — Default fallback chain cleaned up after checking Google's pages
 Checked the pricing and deprecation pages. `gemini-3.5-flash` is no longer served on its own (the endpoint routes to
 `gemini-3.6-flash`), `gemini-2.5-flash` was shut down on 2026-12-01 (routes to `gemini-3.5-flash-lite`) and
 `gemini-2.0-flash` on 2026-06-01. As fallbacks they only repeated a failed call. New default chain:
-`gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`; all three list a free tier.
+`gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` (later preceded by `gemini-3.8-flash`, see
+above); all list a free tier.
 - `gemini-3.1-flash-lite` is listed to stop on 2027-05-07 at the earliest (replacement `gemini-3.5-flash-lite`): revisit
   before then (BACKLOG).
 - "Free" depends on the Google project, not the model: on a billed project every call is paid (`gemini-3.6-flash`:
