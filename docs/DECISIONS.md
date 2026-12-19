@@ -3,6 +3,21 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — Mentions and names in threads
+**Problem**: people ping each other (`@Name`) or call each other by name, and the bot did not link either to anyone:
+the model saw raw `<@123…>` ids and had no list of participants, and its own `@Name` was plain text.
+**Decided** (developer's reply: keep answering every message, see QUESTIONS 1):
+- History to the model: mentions resolved to names, replies marked, nicknames looked up once per answer
+  (`guild.members.fetch` per distinct user, cached afterwards; any failure falls back to global name or username).
+- The system instruction lists the thread's participants, and the persona tells the model to write `@Name` exactly as
+  listed. The bot converts it to `<@id>`, roster members only (pure `linkMentions`, tested).
+- `allowedMentions`: nothing by default on the client; per answer, exactly the users mentioned. Closes the case where a
+  model or a prompt writes `@everyone` / `@here` / a role.
+- **Answers that mention someone are sent as a new message and the placeholder deleted**, instead of edited. Reason:
+  a mention added by an edit does not notify, as far as we know. If a live test shows edits do notify, go back to
+  always editing (simpler, keeps the chronological slot).
+- Not done: answering only when the bot is addressed (the developer chose to keep the current behaviour).
+
 ## 2026-12-19 — Documentation set, tests and configuration template
 - Replaced the single `SPECS.md` with `README`, `CLAUDE.md` and `docs/` (BRIEF, SPEC, ARCHITECTURE, DECISIONS, QUESTIONS,
   BACKLOG). Docs are written in English; bot copy stays French. A stale mention of a removed `geminiFormat.js` was

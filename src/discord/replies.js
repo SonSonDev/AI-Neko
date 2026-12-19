@@ -24,7 +24,10 @@ export async function fetchAllThreadMessages(channel, { excludeId } = {}) {
 
 // Prépare le contenu à envoyer/éditer sur Discord : tronque à la limite de
 // 2000 caractères et joint le texte complet en pièce jointe si nécessaire.
-export function buildReplyPayload(text) {
+// `fullText` (défaut : `text`) est le contenu du fichier joint : il permet de
+// garder des "@Nom" lisibles dans le fichier alors que le message contient des
+// mentions <@id>.
+export function buildReplyPayload(text, { fullText = text } = {}) {
   if (text.length <= DISCORD_MESSAGE_LIMIT) {
     return { content: text, files: [] };
   }
@@ -32,7 +35,7 @@ export function buildReplyPayload(text) {
   const notice = `${copy.gemini.longAnswerNotice}\n\n`;
   const available = DISCORD_MESSAGE_LIMIT - notice.length - TRUNCATION_SUFFIX.length;
   const truncated = notice + text.slice(0, available) + TRUNCATION_SUFFIX;
-  const file = new AttachmentBuilder(Buffer.from(text, 'utf8'), { name: 'reponse.txt' });
+  const file = new AttachmentBuilder(Buffer.from(fullText, 'utf8'), { name: 'reponse.txt' });
 
   return { content: truncated, files: [file] };
 }

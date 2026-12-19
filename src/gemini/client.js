@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import { systemInstruction } from './persona.js';
+import { withParticipants } from './persona.js';
 import { webSearchTool, executeWebSearch } from './webSearchTool.js';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -27,7 +27,7 @@ function isRetryableError(err) {
   return err?.status === 429 || err?.status === 503 || err?.status === 404;
 }
 
-async function generate(contents) {
+async function generate(contents, systemInstruction) {
   let lastErr;
   for (const model of MODEL_CHAIN) {
     try {
@@ -45,12 +45,15 @@ async function generate(contents) {
   throw lastErr;
 }
 
-export async function askGemini(initialContents) {
+// `participantsNote` : texte libre ajouté à la consigne système (qui est dans
+// le thread, sous quels noms) — voir persona.js.
+export async function askGemini(initialContents, { participantsNote } = {}) {
   const contents = [...initialContents];
   const sources = [];
   const seenUrls = new Set();
+  const systemInstruction = withParticipants(participantsNote);
 
-  let response = await generate(contents);
+  let response = await generate(contents, systemInstruction);
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const functionCalls = response.functionCalls;
@@ -81,7 +84,7 @@ export async function askGemini(initialContents) {
     }
     contents.push({ role: 'user', parts: functionResponses });
 
-    response = await generate(contents);
+    response = await generate(contents, systemInstruction);
   }
 
   const text = response.text ?? '';

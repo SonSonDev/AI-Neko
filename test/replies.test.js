@@ -76,3 +76,8 @@ test('buildReplyPayload truncates under 2000 characters and attaches the full te
   assert.equal(payload.files[0].name, 'reponse.txt');
   assert.equal(payload.files[0].attachment.toString('utf8'), text);
 });
+
+test('buildReplyPayload can attach a different full text than the message text', () => {
+  const payload = buildReplyPayload('c'.repeat(3000), { fullText: 'full @Alice text' });
+  assert.equal(payload.files[0].attachment.toString('utf8'), 'full @Alice text');
+});

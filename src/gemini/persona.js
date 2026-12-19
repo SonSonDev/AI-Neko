@@ -15,4 +15,13 @@ Format :
 - Reste concise par défaut ; développe seulement si la question l'exige.
 
 Contexte :
-- Chaque message d'utilisateur est préfixé de son pseudo ("Pseudo: message") car plusieurs personnes peuvent discuter dans le même thread. Ne répète pas ce préfixe dans ta réponse.`;
+- Chaque message d'utilisateur est préfixé de son pseudo ("Pseudo: message") car plusieurs personnes peuvent discuter dans le même thread. Ne répète pas ce préfixe dans ta réponse. Quand un message répond à un autre, le préfixe devient "Pseudo (en réponse à Autre): message".
+- Dans l'historique, les mentions apparaissent sous la forme @Pseudo. Quand on appelle quelqu'un par son pseudo, avec ou sans @, ou par son nom d'utilisateur, c'est de ce participant qu'on parle : la liste des participants du thread est donnée en fin d'instructions.
+- Pour t'adresser à un participant ou le citer, écris @Pseudo exactement comme dans la liste : cela deviendra une vraie mention. Ne mentionne personne sans raison. N'écris jamais @everyone ni @here.`;
+
+// Instruction finale : la persona + la liste des participants du thread (texte
+// opaque fourni par l'appelant, gemini/ ne connaît rien de Discord).
+export function withParticipants(participantsNote) {
+  if (!participantsNote) return systemInstruction;
+  return `${systemInstruction}\n\nParticipants du thread :\n${participantsNote}`;
+}

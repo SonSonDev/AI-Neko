@@ -15,6 +15,13 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
   missing) so that updates and service managers cannot move the data. Document it in `.env.example`.
 
 ## P2 — Reliability and cost
+- **Verify live that an edit with a mention does not notify**, then keep or drop the send-and-delete path in
+  `answerInThread`. Also check that the `members.fetch` lookups behave on a large server (one request per distinct
+  author, no `GuildMembers` intent used).
+- **Name the person who started the thread.** The first history message is the bot's `**Prompt :** …` echo, so the
+  model does not know who asked. Prefix the prompt turn with the name, or exclude the echo and start from the prompt.
+- **No unit test for `answerInThread`** (edit vs send-and-delete, `allowedMentions`). Needs `askGemini` injectable, same
+  refactor as `gemini/client.js`.
 - **Unit-test `gemini/client.js`.** The model chain, the tool loop and the sources footer are the heart of the bot and
   have no regression test. Make the SDK injectable (pass `ai` or `generate` into a factory) and test: 429 → next model,
   404 → next model, 400 → no fallback, tool round limit, source deduplication and cap.

@@ -68,3 +68,44 @@ test('skips system messages and messages without text', () => {
 test('returns an empty list for an empty history', () => {
   assert.deepEqual(buildGeminiContents([], BOT_ID), []);
 });
+
+// --- mentions and names ---
+
+const mentionsOf = ({ users = [], repliedUser = null } = {}) => ({
+  users: new Map(users.map((u) => [u.id, u])),
+  roles: new Map(),
+  channels: new Map(),
+  repliedUser,
+});
+
+test('replaces <@id> mentions with the participant name', () => {
+  const m = {
+    ...msg({ content: 'tu en penses quoi <@2> ?' }),
+    mentions: mentionsOf({ users: [{ id: '2', username: 'bob_02', globalName: null }] }),
+  };
+  const participants = { names: new Map([['2', 'Bobby']]) };
+  assert.equal(buildGeminiContents([m], BOT_ID, participants)[0].parts[0].text, 'alice: tu en penses quoi @Bobby ?');
+});
+
+test('uses the participant name as the author prefix', () => {
+  const participants = { names: new Map([['u1', 'Alice Nick']]) };
+  assert.equal(buildGeminiContents([msg({ content: 'yo' })], BOT_ID, participants)[0].parts[0].text, 'Alice Nick: yo');
+});
+
+test('marks a reply with the author it answers to', () => {
+  const m = {
+    ...msg({ content: 'd accord' }),
+    mentions: mentionsOf({ repliedUser: { id: '2', username: 'bob_02', globalName: null } }),
+  };
+  const participants = { names: new Map([['2', 'Bobby']]) };
+  assert.equal(buildGeminiContents([m], BOT_ID, participants)[0].parts[0].text, 'alice (en réponse à Bobby): d accord');
+});
+
+test('also resolves mentions inside the bot own messages, without any prefix', () => {
+  const m = {
+    ...msg({ id: BOT_ID, content: 'oui <@2>' }),
+    mentions: mentionsOf({ users: [{ id: '2', username: 'bob_02', globalName: null }] }),
+  };
+  const participants = { names: new Map([['2', 'Bobby']]) };
+  assert.equal(buildGeminiContents([m], BOT_ID, participants)[0].parts[0].text, 'oui @Bobby');
+});

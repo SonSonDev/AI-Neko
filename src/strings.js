@@ -32,6 +32,7 @@ export const messages = {
     noAnswer: "Je n'ai pas de réponse à donner pour l'instant.",
     genericError: 'Une erreur est survenue, réessaie plus tard.',
     threadHandlerError: 'Erreur dans messageCreate:',
+    placeholderDeleteFailed: 'Impossible de supprimer le message "en train de rédiger":',
     threadHandlerErrorReply: 'Erreur en contactant Gemini, réessaie plus tard.',
     thinking: '⏳ *En train de rédiger une réponse...*',
     longAnswerNotice: '📄 La réponse est trop longue pour un seul message, la voici tronquée (fichier complet en pièce jointe) :',

@@ -9,10 +9,12 @@ src/
 ├── strings.js                # every user-visible text, log message and command description
 ├── threadQueue.js            # runExclusive(key, task): serialise tasks per key
 ├── discordToGemini.js        # Discord messages -> Gemini `contents` (pure)
+├── mentions.js               # participants, <@id> <-> @Name, allowedMentions (pure)
 ├── discord/
 │   ├── client.js             # Client with intents and partials
 │   ├── commands.js           # /aineko definition (JSON for the API)
 │   ├── threadStore.js        # tracked thread ids <-> data/threads.json
+│   ├── participants.js       # looks up server nicknames for the users of a history
 │   ├── replies.js            # full-history pagination, 2000-character truncation + file
 │   ├── deployCommands.js     # optional global deployment script
 │   ├── clearGlobalCommands.js# optional cleanup script
@@ -24,7 +26,7 @@ src/
 │       └── lifecycle.js        # error logging, SIGINT/SIGTERM
 ├── gemini/
 │   ├── client.js             # askGemini(contents): model chain + tool loop + sources footer
-│   ├── persona.js            # system instruction
+│   ├── persona.js            # system instruction + withParticipants(note)
 │   └── webSearchTool.js      # tool declaration + execution (the only bridge to tavily/)
 └── tavily/
     └── client.js             # tavilySearch(query): plain REST client
@@ -39,6 +41,8 @@ index.js ─► discord/*  ─► gemini/client.js ─► gemini/webSearchTool.j
 - `tavily/` imports nothing from the project. `gemini/` imports nothing from `discord/`.
 - `discord/` reaches Gemini only through `askGemini(contents)`; `contents` is the Gemini wire format, produced by
   `discordToGemini.js`.
+- `mentions.js` is pure and a leaf (duck-typed messages, no discord.js import); it is the only place that knows the
+  `<@id>` syntax. `gemini/` receives the participants only as a text note, never ids.
 - `strings.js` is a leaf: no imports. Handlers import copy from it instead of writing text inline.
 - Module-level state exists in three places only: the Gemini SDK client and model chain (`gemini/client.js`), the thread
   id set (`threadStore.js`) and the queue map (`threadQueue.js`).
@@ -58,15 +62,18 @@ interactionCreate
 ```
 messageCreate (not a bot, in a thread, thread tracked)
   └─ runExclusive(thread.id, answerInThread(thread, buildContents))
-       buildContents = fetchAllThreadMessages(excluding placeholder) -> buildGeminiContents(history, botId)
+       buildContents = fetchAllThreadMessages(excluding placeholder)
+                       -> loadMemberNames -> buildParticipants -> buildGeminiContents(history, botId, participants)
+                       returns { contents, participants }
 ```
 
 ## Shared tail — `answerInThread(thread, buildContents)`
 1. Send the placeholder (reserves the chronological slot).
-2. `contents = await buildContents(placeholder)`.
-3. `answer = await askGemini(contents)`.
-4. Edit the placeholder with `buildReplyPayload(answer)`.
-5. On any error: log, edit the placeholder with the error text (or send it when the placeholder never existed).
+2. `{ contents, participants } = await buildContents(placeholder)`.
+3. `answer = await askGemini(contents, { participantsNote })` (note = `describeParticipants(participants)`; opaque text for `gemini/`).
+4. `linkMentions(answer, participants)` -> text with real `<@id>` + the ids; `allowedMentions` = those ids only.
+5. No mention: edit the placeholder with `buildReplyPayload`. Mention: send a new message, then delete the placeholder.
+6. On any error: log, edit the placeholder with the error text (or send it when the placeholder never existed).
 
 ## `askGemini(contents)` loop
 ```

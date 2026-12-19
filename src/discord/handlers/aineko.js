@@ -2,6 +2,7 @@ import { MessageFlags } from 'discord.js';
 import { commandCopy, messages } from '../../strings.js';
 import { addThread } from '../threadStore.js';
 import { runExclusive } from '../../threadQueue.js';
+import { createParticipants } from '../../mentions.js';
 import { answerInThread } from './answerInThread.js';
 
 export function attachAinekoCommand(client) {
@@ -32,8 +33,16 @@ export function attachAinekoCommand(client) {
 
       await addThread(thread.id);
 
+      const { user, member } = interaction;
+      const participants = createParticipants([
+        { id: user.id, username: user.username, name: member?.displayName ?? user.globalName ?? user.username },
+      ]);
+
       await runExclusive(thread.id, () =>
-        answerInThread(thread, () => [{ role: 'user', parts: [{ text: prompt }] }]),
+        answerInThread(thread, () => ({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          participants,
+        })),
       );
     } catch (err) {
       console.error(messages.aineko.commandError, err);

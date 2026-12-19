@@ -1,7 +1,9 @@
 import { isTrackedThread } from '../threadStore.js';
 import { runExclusive } from '../../threadQueue.js';
 import { fetchAllThreadMessages } from '../replies.js';
+import { loadMemberNames } from '../participants.js';
 import { buildGeminiContents } from '../../discordToGemini.js';
+import { buildParticipants, collectUserIds } from '../../mentions.js';
 import { answerInThread } from './answerInThread.js';
 
 export function attachMessageHandler(client) {
@@ -15,7 +17,12 @@ export function attachMessageHandler(client) {
     await runExclusive(thread.id, () =>
       answerInThread(thread, async (placeholder) => {
         const history = await fetchAllThreadMessages(thread, { excludeId: placeholder.id });
-        return buildGeminiContents(history, client.user.id);
+        const memberNames = await loadMemberNames(thread.guild, collectUserIds(history));
+        const participants = buildParticipants(history, { botUserId: client.user.id, memberNames });
+        return {
+          contents: buildGeminiContents(history, client.user.id, participants),
+          participants,
+        };
       }),
     );
   });
