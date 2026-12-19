@@ -146,3 +146,17 @@ function existsOnCalendar({ year, month, day }) {
   const d = new Date(Date.UTC(year, month - 1, day));
   return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
 }
+
+// "samedi 19 décembre 2026 à 19:44 (Europe/Paris)": the current date and time as given to the model.
+export function formatFullDate(date, timeZone) {
+  const text = new Intl.DateTimeFormat('fr-FR', {
+    timeZone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+  return `${text} (${timeZone})`;
+}

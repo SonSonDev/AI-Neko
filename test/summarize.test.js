@@ -58,3 +58,8 @@ test('every mode has an instruction and the modes are the three announced ones',
   assert.deepEqual(SUMMARY_MODES, ['summary', 'opinion', 'roast']);
   assert.equal(new Set(SUMMARY_MODES.map(buildSummaryInstruction)).size, 3);
 });
+
+test('the date helper used by the summary modes names the day and the zone', async () => {
+  const { currentDateLine } = await import('../src/gemini/persona.js');
+  assert.match(currentDateLine(new Date('2026-12-19T18:44:00Z'), 'Europe/Paris'), /19 décembre 2026.*Europe\/Paris/);
+});

@@ -3,6 +3,14 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — Give the model today's date
+Seen live: asked the date, the bot answered that it was 2025 and that 19 December 2026 "is still in the future", after
+searching the web for "today's date" and trusting stale pages. Cause: the model has no clock and nothing in the prompt
+said what day it is. Fix: `buildSystemInstruction` adds "Date et heure actuelles : …" (from the server clock, in
+`TIME_ZONE`, recomputed on each request) plus guidance: trust it over memory and web pages, add the year or month to news
+searches, check publication dates, say so when nothing recent is found. Same date line for `/synthese`.
+Not done: a freshness filter on the Tavily search itself (BACKLOG).
+
 ## 2026-12-19 — Thread under the `/synthese` summary, and the thread starter reaches the model
 Developer's request (after seeing that no thread was opened, which had been stated beforehand): open a thread under the
 summary where the bot answers, as with `/aineko`. Decided with the developer: a tracked thread that answers.

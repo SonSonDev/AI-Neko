@@ -32,7 +32,7 @@ src/
 │   ├── models.js             # model chain + createGenerator(generateContent, chain); SDK client created lazily
 │   ├── client.js             # askGemini(contents) -> { text, sources }: tool loop over models.generate
 │   ├── summarize.js          # summarizeTranscript(): summary prompt, no tools
-│   ├── persona.js            # system instruction + withParticipants(note)
+│   ├── persona.js            # system instruction + buildSystemInstruction({ participantsNote }) (adds today's date)
 │   └── webSearchTool.js      # tool declaration + execution (the only bridge to tavily/)
 └── tavily/
     └── client.js             # tavilySearch(query): plain REST client

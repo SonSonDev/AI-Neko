@@ -1,5 +1,5 @@
 import { generate } from './models.js';
-import { withParticipants } from './persona.js';
+import { buildSystemInstruction } from './persona.js';
 import { webSearchTool, executeWebSearch } from './webSearchTool.js';
 
 const MAX_TOOL_ROUNDS = 4;
@@ -17,7 +17,7 @@ export async function askGemini(initialContents, { participantsNote } = {}) {
   const contents = [...initialContents];
   const sources = [];
   const seenUrls = new Set();
-  const systemInstruction = withParticipants(participantsNote);
+  const systemInstruction = buildSystemInstruction({ participantsNote });
 
   let response = await generateWithSearch(contents, systemInstruction);
 

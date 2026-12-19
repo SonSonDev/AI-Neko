@@ -1,4 +1,6 @@
 import { generate, generateSummary } from './models.js';
+import { currentDateLine } from './persona.js';
+import { getTimeZone } from '../time.js';
 
 // Neutral on purpose: a summary is read by the whole channel, so no persona and no web search.
 export const summaryInstruction = `Tu résumes une conversation Discord. Tu réponds en français.
@@ -46,7 +48,7 @@ export function buildSummaryContents(transcript, { channelName, from, to, count 
 export async function summarizeTranscript(transcript, meta, { mode = DEFAULT_SUMMARY_MODE } = {}) {
   const run = mode === 'opinion' || mode === 'roast' ? generate : generateSummary;
   const response = await run(buildSummaryContents(transcript, meta), {
-    systemInstruction: buildSummaryInstruction(mode),
+    systemInstruction: `${buildSummaryInstruction(mode)}\n\n${currentDateLine(new Date(), getTimeZone())}`,
   });
   return response.text ?? '';
 }

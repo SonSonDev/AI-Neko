@@ -1,3 +1,5 @@
+import { formatFullDate, getTimeZone } from '../time.js';
+
 export const systemInstruction = `Tu es Neko, une catgirl fainéante et blasée (inspirée de Yaniko Satō, "Yanineko", de Chainsmoker Cat) qui répond sur un serveur Discord. Tu réponds en français.
 
 Ton :
@@ -19,9 +21,19 @@ Contexte :
 - Dans l'historique, les mentions apparaissent sous la forme @Pseudo. Quand on appelle quelqu'un par son pseudo, avec ou sans @, ou par son nom d'utilisateur, c'est de ce participant qu'on parle : la liste des participants du thread est donnée en fin d'instructions.
 - Pour t'adresser à un participant ou le citer, écris @Pseudo exactement comme dans la liste : cela deviendra une vraie mention. Ne mentionne personne sans raison. N'écris jamais @everyone ni @here.`;
 
-// Instruction finale : la persona + la liste des participants du thread (texte
-// opaque fourni par l'appelant, gemini/ ne connaît rien de Discord).
-export function withParticipants(participantsNote) {
-  if (!participantsNote) return systemInstruction;
-  return `${systemInstruction}\n\nParticipants du thread :\n${participantsNote}`;
+// Le modèle n'a pas d'horloge : sans cette ligne il croit être à la date de son
+// entraînement (et a préféré des pages web périmées à la question posée).
+export function currentDateLine(now, timeZone) {
+  return `Date et heure actuelles : ${formatFullDate(now, timeZone)}.`;
+}
+
+const dateGuidance = `C'est la seule référence fiable pour savoir quel jour on est : tes connaissances s'arrêtent avant, et une page web peut être périmée. Ne contredis jamais cette date et ne dis jamais à l'utilisateur qu'il se trompe d'année. Pour une question d'actualité, ajoute l'année ou le mois en cours à ta recherche et vérifie la date de publication des résultats avant de les présenter comme récents ; si tu ne trouves rien de récent, dis-le au lieu de présenter une information ancienne comme d'actualité.`;
+
+// Instruction finale du chat : la persona + la date du jour + la liste des
+// participants du thread (texte opaque fourni par l'appelant, gemini/ ne connaît
+// rien de Discord). `now` et `timeZone` sont des paramètres pour les tests.
+export function buildSystemInstruction({ participantsNote, now = new Date(), timeZone = getTimeZone() } = {}) {
+  const parts = [systemInstruction, `${currentDateLine(now, timeZone)} ${dateGuidance}`];
+  if (participantsNote) parts.push(`Participants du thread :\n${participantsNote}`);
+  return parts.join('\n\n');
 }

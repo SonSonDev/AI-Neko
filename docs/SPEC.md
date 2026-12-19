@@ -45,6 +45,10 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
   answers in French, uses Discord markdown without `#` headings, stays concise, cites sources at the end. The personality
   affects vocabulary only: no filler lines that act out the character. Literal traits of the original character are
   deliberately excluded.
+- The system instruction gives the **current date and time** (in `TIME_ZONE`) and tells the model to trust it over its
+  own knowledge and over web pages, never to tell users they have the wrong year, to add the current year or month to
+  news searches and to check publication dates. The model has no clock: without this it believed it was 2025 and
+  preferred outdated web pages to the question asked. The same date line is given to `/synthese` (all modes).
 - The system instruction ends with the **participants of the thread** (display name, plus username when different), so
   the model can tell that "Alice, what do you think?" or `@Alice` talks to a given person. People who left the server
   or were only mentioned are included.
