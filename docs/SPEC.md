@@ -57,10 +57,17 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
   duplicates
   of the main model removed. The next model is tried on HTTP **429** (quota), **503** (overload) or **404** (unknown or
   retired model). Any other error aborts the request. When the whole chain fails, the last error is raised.
-- Web search by function calling: one declared tool `web_search(query)`, run through Tavily (3 results per call).
+- Web search by function calling: one declared tool `web_search(query, recent?, news?)`, run through Tavily (**6**
+  results per call, basic depth). Tavily ranks by relevance, not by date, which favours old reference pages, so the
+  model may narrow the search: `recent` (`day`, `week`, `month`, `year`) keeps pages published in that period, `news`
+  uses Tavily's news topic. Every result carries `published_date` (Tavily's estimate, `null` when unknown; undated
+  pages are kept even with `recent`). The key is sent as `Authorization: Bearer`.
+- Search rules in the persona: use `recent` / `news` for anything current, look for discussions (forums, Reddit,
+  reviews) to learn what people think, compare `published_date` with today's date, and **never conclude that something
+  "does not exist" because a search did not find it** (say nothing recent was found, and what was found with its date).
   At most **4 tool rounds** per request. A failing search is logged and the model receives an empty result list.
 - Sources are deduplicated by URL and returned next to the text (`{ text, sources }`). They are **never** written in the
-  message: they are attached as `sources.md` (see section 5). The persona tells the model not to list them itself.
+  message: they are attached as `sources.md` (see section 5), each with its publication date when known. The persona tells the model not to list them itself.
 - The model turn that carries a function call is pushed back unchanged to keep its `thought_signature`.
 
 ## 5. Answer delivery — done

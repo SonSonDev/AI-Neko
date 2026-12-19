@@ -48,6 +48,14 @@ export function buildReplyPayload(text, { fullText = text, sources = [], fileNam
 
 const SOURCE_SNIPPET_LIMIT = 300;
 
+// Tavily gives an estimated date like "Tue, 11 Mar 2025 17:00:00 GMT" (or null): shown as YYYY-MM-DD when it
+// parses, as received otherwise, and not at all when absent.
+function formatPublishedDate(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toISOString().slice(0, 10);
+}
+
 // Contenu du fichier sources.md : une entrée numérotée par source, avec un
 // extrait de la page en citation quand il y en a un.
 export function buildSourcesMarkdown(sources) {
@@ -57,7 +65,8 @@ export function buildSourcesMarkdown(sources) {
     const quote = snippet
       ? `\n   > ${snippet.length > SOURCE_SNIPPET_LIMIT ? `${snippet.slice(0, SOURCE_SNIPPET_LIMIT - 1)}…` : snippet}`
       : '';
-    return `${index + 1}. [${title}](${source.url})${quote}`;
+    const date = formatPublishedDate(source.published_date);
+    return `${index + 1}. [${title}](${source.url})${date ? ` — ${date}` : ''}${quote}`;
   });
   return `# Sources\n\n${items.join('\n\n')}\n`;
 }

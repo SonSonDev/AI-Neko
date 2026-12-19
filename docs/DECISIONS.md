@@ -3,6 +3,22 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — Web search that can ask for recent results
+Seen live: asked what players think of a recent game update, the bot searched, got old reference pages (release
+timeline up to early 2025) and answered that the version "does not exist yet". Causes found (see the previous entry for
+the date): the search sent only `query` and `max_results: 3`, so Tavily used the general topic, no date filter and
+relevance ranking; results carried no date; 3 short snippets per search; nothing stopped the model from turning an empty
+search into a denial. Decided with the developer (all of it):
+- `web_search` gains optional `recent` and `news`, chosen by the model; results are requested with
+  `include_published_date` and passed to the model and into `sources.md`.
+- 6 results per search (Tavily bills basic searches per request, not per result).
+- Persona rules: use the freshness options, look for discussions for opinion questions, compare dates with today, never
+  assert that something does not exist because a search missed it.
+- Authentication moved to `Authorization: Bearer`, the only form in Tavily's current reference (the body `api_key`
+  worked but is not documented there).
+- Not done: `filter_by_published_date` (would drop undated results) and domain filters; Tavily's date is an estimate.
+- Not run against Tavily from the dev machine (BACKLOG).
+
 ## 2026-12-19 — Give the model today's date
 Seen live: asked the date, the bot answered that it was 2025 and that 19 December 2026 "is still in the future", after
 searching the web for "today's date" and trusting stale pages. Cause: the model has no clock and nothing in the prompt

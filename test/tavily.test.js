@@ -21,19 +21,48 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-test('sends the query with the key and the default result cap, and keeps title, url and content', async () => {
+test('sends the query with a Bearer key, the default cap and the publication date request', async () => {
   stubFetch(
     new Response(
       JSON.stringify({
-        results: [{ title: 'T', url: 'https://example.com/a', content: 'C', score: 0.9, raw_content: null }],
+        results: [
+          {
+            title: 'T',
+            url: 'https://example.com/a',
+            content: 'C',
+            score: 0.9,
+            raw_content: null,
+            published_date: 'Tue, 11 Mar 2025 17:00:00 GMT',
+          },
+        ],
       }),
     ),
   );
   const results = await tavilySearch('cats');
   assert.equal(lastRequest.url, 'https://api.tavily.com/search');
   assert.equal(lastRequest.init.method, 'POST');
-  assert.deepEqual(lastRequest.body, { api_key: 'test-key', query: 'cats', max_results: 3 });
-  assert.deepEqual(results, [{ title: 'T', url: 'https://example.com/a', content: 'C' }]);
+  assert.equal(lastRequest.init.headers.Authorization, 'Bearer test-key');
+  assert.deepEqual(lastRequest.body, { query: 'cats', max_results: 6, include_published_date: true });
+  assert.ok(!('api_key' in lastRequest.body));
+  assert.deepEqual(results, [
+    { title: 'T', url: 'https://example.com/a', content: 'C', published_date: 'Tue, 11 Mar 2025 17:00:00 GMT' },
+  ]);
+});
+
+test('a result without a date has published_date null', async () => {
+  stubFetch(new Response(JSON.stringify({ results: [{ title: 'T', url: 'https://example.com', content: 'C' }] })));
+  assert.equal((await tavilySearch('cats'))[0].published_date, null);
+});
+
+test('news and a time range are sent only when asked, and an unknown range is dropped', async () => {
+  stubFetch(new Response(JSON.stringify({ results: [] })));
+  await tavilySearch('cats', { news: true, timeRange: 'month' });
+  assert.equal(lastRequest.body.topic, 'news');
+  assert.equal(lastRequest.body.time_range, 'month');
+  stubFetch(new Response(JSON.stringify({ results: [] })));
+  await tavilySearch('cats', { timeRange: 'decade' });
+  assert.ok(!('topic' in lastRequest.body));
+  assert.ok(!('time_range' in lastRequest.body));
 });
 
 test('honours a custom result cap', async () => {

@@ -110,3 +110,14 @@ test('buildSourcesMarkdown shortens a long excerpt and falls back to the url as 
   assert.ok(md.includes(`${'z'.repeat(299)}…`));
   assert.ok(!md.includes('z'.repeat(300)));
 });
+
+test('buildSourcesMarkdown shows the publication date as YYYY-MM-DD, as received when unreadable, and nothing when absent', () => {
+  const md = buildSourcesMarkdown([
+    { title: 'A', url: 'https://example.com/a', published_date: 'Tue, 11 Mar 2025 17:00:00 GMT' },
+    { title: 'B', url: 'https://example.com/b', published_date: 'last spring' },
+    { title: 'C', url: 'https://example.com/c', published_date: null },
+  ]);
+  assert.ok(md.includes('1. [A](https://example.com/a) — 2025-03-11'));
+  assert.ok(md.includes('2. [B](https://example.com/b) — last spring'));
+  assert.ok(md.includes('3. [C](https://example.com/c)\n') || md.trimEnd().endsWith('3. [C](https://example.com/c)'));
+});

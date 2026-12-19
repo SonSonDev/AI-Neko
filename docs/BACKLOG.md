@@ -43,9 +43,11 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
   merged) would cover everything, at higher cost and complexity. Only if the cap is hit in practice.
 - **Attachments in `/synthese`.** Only file names are listed; images could be passed to the model (multimodal), which
   also helps normal chat.
-- **Freshness filter on web search.** Tavily can restrict results by topic (news) and by recency; the `web_search` tool
-  only sends the query. After the date fix, check on real news questions whether results are recent enough; if not, check
-  Tavily's current parameters and let the model ask for recent results only.
+- **Check live that searches are fresh enough.** `recent`, `news` and `published_date` are implemented from Tavily's
+  documentation, not run against Tavily (no key on the dev machine). On real news questions (a game update, a recent
+  event) check which parameters the model picks and whether results are recent. If undated old pages still slip in,
+  use `filter_by_published_date` when `recent` is set (it drops undated results, at the risk of returning nothing),
+  or `include_domains` (forums) for opinion questions.
 - **Tool-round exhaustion returns an empty answer.** After 4 rounds with calls still pending the answer is empty.
   Either force a final answer without tools or return a clear message.
 - **Rate limiting.** Per-user cooldown and/or allowlist for `/aineko` and for thread messages ❓.

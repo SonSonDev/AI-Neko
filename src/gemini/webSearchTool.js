@@ -7,11 +7,21 @@ export const webSearchTool = {
   functionDeclarations: [
     {
       name: 'web_search',
-      description: 'Recherche des informations récentes ou vérifiables sur le web (Tavily).',
+      description:
+        "Recherche sur le web (Tavily). Les résultats sont classés par pertinence, pas par date : pour tout ce qui est récent (actualité, dernière version, événement en cours), utilise `recent` et/ou `news`, sinon tu obtiens surtout de vieilles pages de référence. Chaque résultat a un titre, une URL, un extrait et `published_date` (peut être null ou approximative).",
       parameters: {
         type: Type.OBJECT,
         properties: {
           query: { type: Type.STRING, description: 'La requête de recherche' },
+          recent: {
+            type: Type.STRING,
+            enum: ['day', 'week', 'month', 'year'],
+            description: 'Ne garder que les pages publiées pendant cette période (jour, semaine, mois ou année écoulés)',
+          },
+          news: {
+            type: Type.BOOLEAN,
+            description: "true pour chercher dans l'actualité (presse, événements en cours)",
+          },
         },
         required: ['query'],
       },
@@ -19,6 +29,7 @@ export const webSearchTool = {
   ],
 };
 
-export async function executeWebSearch(query) {
-  return tavilySearch(query);
+// `args` : les arguments de l'appel de fonction ({ query, recent?, news? }).
+export async function executeWebSearch({ query, recent, news } = {}) {
+  return tavilySearch(query, { timeRange: recent, news: news === true });
 }

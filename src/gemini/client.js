@@ -34,7 +34,7 @@ export async function askGemini(initialContents, { participantsNote } = {}) {
     for (const call of functionCalls) {
       let results = [];
       try {
-        results = await executeWebSearch(call.args.query);
+        results = await executeWebSearch(call.args);
         for (const r of results) {
           if (!seenUrls.has(r.url)) {
             seenUrls.add(r.url);
