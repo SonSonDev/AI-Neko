@@ -21,5 +21,11 @@ export const commands = [
         .setDescription(commandCopy.synthese.sinceOption.description)
         .setRequired(true),
     )
+    .addStringOption((option) =>
+      option
+        .setName(commandCopy.synthese.modeOption.name)
+        .setDescription(commandCopy.synthese.modeOption.description)
+        .addChoices(...commandCopy.synthese.modeOption.choices),
+    )
     .toJSON(),
 ];

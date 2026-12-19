@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { commands } from '../src/discord/commands.js';
+import { SUMMARY_MODES } from '../src/gemini/summarize.js';
 
 // Discord limits: names 1-32 lowercase characters, descriptions 1-100 characters.
 test('every command and option respects Discord naming and length limits', () => {
@@ -18,9 +19,17 @@ test('command names are unique', () => {
   assert.equal(new Set(names).size, names.length);
 });
 
-test('/synthese takes one required string option named depuis', () => {
+test('/synthese takes a required `depuis` and an optional `mode` limited to the supported modes', () => {
   const synthese = commands.find((c) => c.name === 'synthese');
-  assert.equal(synthese.options.length, 1);
-  assert.equal(synthese.options[0].name, 'depuis');
+  assert.deepEqual(
+    synthese.options.map((o) => o.name),
+    ['depuis', 'mode'],
+  );
   assert.equal(synthese.options[0].required, true);
+  assert.ok(!synthese.options[1].required);
+  assert.deepEqual(
+    synthese.options[1].choices.map((c) => c.value),
+    SUMMARY_MODES,
+  );
+  for (const choice of synthese.options[1].choices) assert.ok(choice.name.length <= 100);
 });

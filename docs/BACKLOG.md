@@ -32,6 +32,11 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
 - **Run `/synthese` and the mentions flow on a real server**, then adjust the summary prompt on real conversations.
   Check how long a 3000-message window takes (pagination, nickname lookups, the Gemini call) and whether the cap and
   the 400 000-character budget are right.
+- **Judge the `avis` and `recadrage` modes on real conversations.** Check that the opinion stays separate and short,
+  that "à vérifier" is used when unsure, that the teasing never targets people, and that nothing is posted in a heated
+  discussion. Tighten the prompt or remove `recadrage` if it misfires.
+- **Verification mode** (`/synthese … mode:verifier`): web search through the tool loop to back or correct claims, with
+  `sources.md`. Slower and costlier; only if `avis` is often wrong on facts.
 - **Cooldown on `/synthese`** ❓. It is the most expensive call of the bot.
 - **Summaries of very long windows.** Above the cap only the newest part is covered. A two-step summary (per slice, then
   merged) would cover everything, at higher cost and complexity. Only if the cap is hit in practice.

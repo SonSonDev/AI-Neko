@@ -23,6 +23,14 @@ Summarises what was said in the channel or thread where you type it, from the gi
 | `2h`, `45m`, `1j`, `1j2h`, `1h30m` | that long ago (a trailing letter means "ago": `1h30` alone is 01:30) |
 | `19/12 14:30`, `19/12/2025 14:30`, `2026-12-19 14:30` | that date and time |
 
+Optional `mode`:
+
+| `mode` | Result |
+|---|---|
+| `Résumé seul` (default) | neutral summary |
+| `Résumé + avis de Neko` | the summary, then a separate **Le mot de Neko** section: clarifications, extra information, critique of the arguments (the bot's opinion, it can be wrong) |
+| `Résumé + avis + recadrage` | same, plus a few deadpan jabs at the *arguments and behaviour* in the conversation, never at the people themselves. Pick it knowingly: it is public |
+
 Up to 3000 messages are read; on a longer window the newest are kept and the answer says so. The bot needs to see the
 channel and read its history, nothing more.
 

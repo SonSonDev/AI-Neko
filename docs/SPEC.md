@@ -92,9 +92,18 @@ up to now. Public answer; works wherever the bot can see the channel and read it
   nicknames looked up as in section 3, mentions as names, replies marked, attachments listed by file name
   (`[pièces jointes : …]`, content not read). System messages and empty messages are skipped. Beyond **400 000
   characters** the oldest lines are dropped (and reported).
-- **Model call**: one request, no web search, neutral summariser prompt (no persona): overview, topics, decisions,
-  open questions, names written without `@`, usually under 1500 characters. Model: `GEMINI_SUMMARY_MODEL` (default
-  `gemini-3.5-flash-lite`) first, then the whole chat chain if it fails.
+- **Modes** (optional `mode`, default `resume`): `resume` = neutral summary only; `avis` = the summary, then a separate
+  section **"🐱 Le mot de Neko"** (at most 5 bullets, 700 characters): *précisions* (clarifies what stayed vague, adds a
+  useful piece of information) and *critique* (contradictions, weak reasoning, unsupported claims, unanswered
+  questions), facts corrected only when sure, otherwise "à vérifier"; `recadrage` = `avis` plus up to 3 lines of teasing
+  in Neko's deadpan voice, aimed ONLY at arguments and behaviour in the conversation (bad faith, contradiction,
+  off-topic, stubbornness), never at physique, origin, religion, health, beliefs or private life, no insults, and
+  none at all when the conversation looks like a real quarrel or a sensitive subject. The modes are chosen by whoever
+  types the command.
+- **Model call**: one request, no web search, neutral summariser prompt (no persona in `resume`): overview, topics, decisions,
+  open questions, names written without `@`, usually under 1500 characters. Model: `resume` uses `GEMINI_SUMMARY_MODEL` (default
+  `gemini-3.5-flash-lite`) first, then the chat chain if it fails; `avis` and `recadrage` use the chat chain directly
+  (opinions need the stronger model).
 - **Answer**: `**📝 Synthèse** — N message(s), du <first> au <last>`, plus a warning line when the window was cut, then
   the summary. Within 2000 characters it is the message; otherwise the message is cut and the full text (header
   included) is attached as `synthese.md`. No mention can ping (client default). Errors: missing access or permission
@@ -138,6 +147,8 @@ See `.env.example` (commented) and the table in `README.md`.
 - Nothing limits how often one person can call the bot, so Gemini and Tavily quotas are shared by everyone.
   `/synthese` on a busy channel is the most expensive call (up to ~100 000 tokens) and has no cooldown either.
 - `/synthese` looks up one nickname per distinct author: a busy channel means many parallel requests to Discord.
+- `avis` / `recadrage`: the opinion is the model's, can be wrong, and the "à vérifier" rule and the teasing limits are
+  instructions the model may misapply; not judged on real conversations yet. No web search to back the facts.
 - A `/synthese` that exceeds 3000 messages summarises only the newest part (the answer says so).
 
 ## Tests

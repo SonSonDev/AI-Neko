@@ -3,6 +3,21 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — `/synthese` modes: neutral, opinion, teasing
+Developer's request: the summary could also add information, an opinion, a critique, a clarification, or put the people
+talking back in their place. Decided with the developer (3 modes, teasing included), applying my recommendation:
+- Optional `mode`: `resume` (default, neutral), `avis`, `recadrage`. Neutral stays the default so a plain summary is
+  always available and the public channel is never roasted by surprise.
+- The opinion is a **separate, labelled section** ("Le mot de Neko") after the faithful summary, so what was said and
+  what the bot adds are never mixed. Persona applies to that section only.
+- `avis` and `recadrage` use the chat chain (stronger, slower); `resume` stays on the light summary model.
+- **No web search** for now: facts are corrected only when the model is sure, otherwise it writes "à vérifier". A
+  verification mode with search and `sources.md` is possible later (BACKLOG); search would also add latency.
+- Guardrails on the teasing are prompt instructions only (arguments and behaviour, never personal traits, no insults,
+  nothing in a real quarrel or on a sensitive subject). They can be misapplied: judge on real conversations and tighten
+  or drop the mode if it misfires. Safety filters of the model may also refuse some outputs.
+- Privacy unchanged: the same messages go to Google, on the free tier possibly reused to improve its products.
+
 ## 2026-12-19 — Newer default model; a lighter one for summaries
 A chat answer took about 10 minutes. The cause is not established (timings were requested; see BACKLOG on timeouts),
 but the checked pricing page shows the bot was on the *previous generation* Flash while `gemini-3.8-flash` ("most

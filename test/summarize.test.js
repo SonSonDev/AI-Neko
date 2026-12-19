@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSummaryContents, summaryInstruction } from '../src/gemini/summarize.js';
+import {
+  buildSummaryContents,
+  buildSummaryInstruction,
+  DEFAULT_SUMMARY_MODE,
+  SUMMARY_MODES,
+  summaryInstruction,
+} from '../src/gemini/summarize.js';
 
 test('the summary request is one user turn: header, blank line, transcript', () => {
   const contents = buildSummaryContents('[14:00] Alice: hi', {
@@ -20,4 +26,35 @@ test('the summary request is one user turn: header, blank line, transcript', () 
 test('the summary instruction forbids "@" for names and markdown headings', () => {
   assert.match(summaryInstruction, /SANS "@"/);
   assert.match(summaryInstruction, /jamais de titres markdown/);
+});
+
+test('the neutral mode is the default and uses the plain summary instruction', () => {
+  assert.equal(DEFAULT_SUMMARY_MODE, 'resume');
+  assert.equal(buildSummaryInstruction('resume'), summaryInstruction);
+  assert.equal(buildSummaryInstruction('nonsense'), summaryInstruction);
+  assert.equal(buildSummaryInstruction(undefined), summaryInstruction);
+});
+
+test('the avis mode keeps the summary first and adds a separate, labelled section without teasing', () => {
+  const text = buildSummaryInstruction('avis');
+  assert.ok(text.startsWith(summaryInstruction));
+  assert.match(text, /Le mot de Neko/);
+  assert.match(text, /Précisions/);
+  assert.match(text, /Critique/);
+  assert.match(text, /à vérifier/);
+  assert.doesNotMatch(text, /remettre les participants à leur place/);
+});
+
+test('the recadrage mode adds teasing with explicit limits', () => {
+  const text = buildSummaryInstruction('recadrage');
+  assert.ok(text.startsWith(buildSummaryInstruction('avis')));
+  assert.match(text, /remettre les participants à leur place/);
+  assert.match(text, /UNIQUEMENT leurs arguments et leur comportement/);
+  assert.match(text, /Interdit : les insultes/);
+  assert.match(text, /vraie dispute/);
+});
+
+test('every mode has an instruction and the modes are the three announced ones', () => {
+  assert.deepEqual(SUMMARY_MODES, ['resume', 'avis', 'recadrage']);
+  assert.equal(new Set(SUMMARY_MODES.map(buildSummaryInstruction)).size, 3);
 });

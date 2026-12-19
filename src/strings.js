@@ -14,6 +14,15 @@ export const commandCopy = {
       name: 'depuis',
       description: 'Heure de départ : 14:30, 2h (il y a 2 h), 45m, 1j, 19/12 14:30 ou 2026-12-19 14:30',
     },
+    modeOption: {
+      name: 'mode',
+      description: 'Style : résumé neutre (défaut), avec avis de Neko, ou avec avis et taquineries',
+      choices: [
+        { name: 'Résumé seul (neutre)', value: 'resume' },
+        { name: 'Résumé + avis de Neko', value: 'avis' },
+        { name: 'Résumé + avis + recadrage', value: 'recadrage' },
+      ],
+    },
   },
 };
 

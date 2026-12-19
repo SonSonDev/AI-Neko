@@ -3,7 +3,7 @@ import { commandCopy, messages } from '../../strings.js';
 import { buildParticipants, collectUserIds } from '../../mentions.js';
 import { formatDateTime, getTimeZone, parseSince } from '../../time.js';
 import { buildTranscript } from '../../transcript.js';
-import { summarizeTranscript } from '../../gemini/summarize.js';
+import { DEFAULT_SUMMARY_MODE, summarizeTranscript } from '../../gemini/summarize.js';
 import { fetchMessagesSince } from '../fetchSince.js';
 import { loadMemberNames } from '../participants.js';
 import { buildReplyPayload } from '../replies.js';
@@ -36,6 +36,8 @@ export function attachSyntheseCommand(client) {
         return;
       }
 
+      const mode = interaction.options.getString(commandCopy.synthese.modeOption.name) ?? DEFAULT_SUMMARY_MODE;
+
       await interaction.deferReply();
 
       let mark = Date.now();
@@ -59,14 +61,13 @@ export function attachSyntheseCommand(client) {
 
       const from = formatDateTime(transcript.firstAt, timeZone);
       const to = formatDateTime(transcript.lastAt, timeZone);
-      const summary = await summarizeTranscript(transcript.text, {
-        channelName: channel.name,
-        from,
-        to,
-        count: transcript.lineCount,
-      });
+      const summary = await summarizeTranscript(
+        transcript.text,
+        { channelName: channel.name, from, to, count: transcript.lineCount },
+        { mode },
+      );
 
-      step('appel Gemini', `${summary.length} caractères`);
+      step('appel Gemini', `${summary.length} caractères, mode ${mode}`);
 
       const incomplete = truncated || transcript.droppedCount > 0;
       const header = [
