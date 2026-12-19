@@ -3,8 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test",
     "deploy-commands": "node src/discord/deployCommands.js",
     "clear-global-commands": "node src/discord/clearGlobalCommands.js"
   },

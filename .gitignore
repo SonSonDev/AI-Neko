@@ -1,3 +1,17 @@
+# Dependencies
 node_modules/
+
+# Secrets and local configuration
 .env
-data/threads.json
+.env.*
+!.env.example
+
+# Runtime data (list of tracked threads, written next to the working directory)
+data/
+
+# Logs, coverage and editor files
+*.log
+coverage/
+.DS_Store
+.vscode/
+.idea/
