@@ -1,0 +1,89 @@
+# Decisions
+
+Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
+recovered from the former `SPECS.md`.
+
+## 2026-12-19 — Documentation set, tests and configuration template
+- Replaced the single `SPECS.md` with `README`, `CLAUDE.md` and `docs/` (BRIEF, SPEC, ARCHITECTURE, DECISIONS, QUESTIONS,
+  BACKLOG). Docs are written in English; bot copy stays French. A stale mention of a removed `geminiFormat.js` was
+  dropped; the file is `discordToGemini.js`.
+- Added `.env.example` (placeholders only), `.nvmrc` (24), `engines.node >= 22`, a stricter `.gitignore` (`.env.*`
+  except the example, whole `data/`, logs, coverage), and scripts `dev` (`node --watch`) and `test`.
+- Tests use the built-in `node:test`: no new dependency, nothing to keep updated. They cover the pure modules, the
+  history pagination, the thread store (restart simulated by re-importing the module) and the Tavily client (global
+  `fetch` stubbed). `gemini/client.js` and the handlers are not unit-tested yet (BACKLOG).
+- No linter or formatter yet. Choosing one is a dependency decision and waits for the developer's approval.
+- Dependencies not upgraded: `@google/genai` 2.21.0 → 3.12.0 and `dotenv` 17 → 18 are major jumps and need their own
+  change with a live test.
+
+## 2026-09-08 — Model fallback chain
+Automatic switch to the next model on 429, 503 and 404. Order chosen by the developer: `gemini-3.6-flash`,
+`gemini-3.5-flash`, `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-2.5-flash`, `gemini-2.0-flash`. 404 is
+included because `gemini-2.0-flash` was not in the list of models available to the account: the chain skips it
+instead of failing. Tested live with a real 429 on the main model. Both ends configurable through `GEMINI_MODEL` and
+`GEMINI_FALLBACK_MODELS`.
+
+## 2026-09-08 — Persona tightened
+The personality affects vocabulary only. No filler sentences that act out the character (for example complaining about
+the effort of answering): they lengthen answers and add nothing.
+
+## 2026-09-08 — Thread created from the reply message
+`/aineko` starts the thread with `message.startThread()` on the bot's `**Prompt :**` reply instead of
+`channel.threads.create()`. Discord then shows the thread as a preview under the message and does not post an extra
+"X started a thread" system message.
+
+## 2026-09-08 — Code split by domain
+`discord/`, `gemini/`, `tavily/`, with `index.js` reduced to assembly. Each folder ignores the internals of the
+others; the only bridge between `gemini/` and `tavily/` is `webSearchTool.js`. Verified by running `gemini/client.js`
+after the move.
+
+## 2026-09-08 — Web search through function calling and Tavily
+Replaced the native Google Search grounding (unavailable or not working on this account) by a declared `web_search`
+function that Gemini calls when it decides to, executed against Tavily. `TAVILY_API_KEY` became a required variable.
+Tested live outside Discord.
+**Constraint to remember**: the model turn holding the function call must be pushed back unchanged
+(`response.candidates[0].content`), otherwise the `thought_signature` is lost and the API answers 400.
+
+## 2026-09-07 — Everything user-visible in `strings.js`
+Messages, logs and command copy are centralised so wording changes never touch logic.
+
+## 2026-09-07 — Persona "Neko"
+System instruction for a lazy, deadpan cat-girl inspired by a manga character: tone and attitude kept, the literal traits
+(cigarette, hygiene, spitting) excluded on purpose. Only verbal tic: "nya" / "nyaaaa" with a random number of "a".
+Answers in French; instructed to search also in Japanese or Chinese when the subject likely comes from there.
+
+## 2026-09-07 — Answers over 2000 characters
+Truncate to fit one message and attach the complete text as `reponse.txt`.
+
+## 2026-09-07 — Placeholder message instead of a typing indicator
+The bot posts `⏳ …` first, which reserves its place in the thread's chronology, then edits it. Errors are always
+written into the thread (never only as an ephemeral reply) so a placeholder can never stay stuck after a failure.
+Shared in `answerInThread()`.
+
+## 2026-09-07 — One queue per thread
+A second message during processing waits instead of starting a concurrent Gemini call on an outdated history.
+
+## 2026-09-07 — Merge consecutive messages of the same role
+Several people writing before the bot answers produce consecutive user turns; they are merged with the nickname as
+prefix because Gemini expects strict user/model alternation.
+
+## 2026-09-07 — Full thread history, no cap
+Explicit request of the developer: send the complete history (paginated, since Discord returns 100 messages at most
+per call) instead of the first cap of 50. Revisit if quota, cost or latency become a problem (QUESTIONS 4).
+
+## 2026-09-07 — Command registration per server, automatic
+Commands are set on each guild at startup and when joining a new one, instead of a manual global deployment (up to 1 h
+to propagate) or a single `DISCORD_GUILD_ID`. `deploy-commands` stays as an optional script and
+`clear-global-commands` removes the duplicates left by the former flow.
+
+## 2026-09-07 — Default model `gemini-3.6-flash`
+`gemini-2.5-flash` is no longer offered to new accounts.
+
+## 2026-09-07 — Error handling on every handler
+`try/catch` around interactions, messages and command registration; startup validation of required variables; clean
+stop on `SIGINT` / `SIGTERM`; safety net on `unhandledRejection`.
+
+## 2026-09-07 — Stack and scope
+Node.js with discord.js (confirmed). Gemini through the official SDK. Persistence in a local JSON file listing managed
+threads, with SQLite as the fallback if it ever outgrows that. A thread is one conversation; nothing is shared between
+threads. `/aineko` open to everyone for now (QUESTIONS 1).

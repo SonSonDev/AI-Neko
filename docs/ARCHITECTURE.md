@@ -1,0 +1,98 @@
+# Architecture — AI Neko
+
+One Node process, ES modules, no build step. Three domain folders, one assembly file.
+
+## Code map
+```
+src/
+├── index.js                  # assembly only: load .env, check required variables, wire handlers, login
+├── strings.js                # every user-visible text, log message and command description
+├── threadQueue.js            # runExclusive(key, task): serialise tasks per key
+├── discordToGemini.js        # Discord messages -> Gemini `contents` (pure)
+├── discord/
+│   ├── client.js             # Client with intents and partials
+│   ├── commands.js           # /aineko definition (JSON for the API)
+│   ├── threadStore.js        # tracked thread ids <-> data/threads.json
+│   ├── replies.js            # full-history pagination, 2000-character truncation + file
+│   ├── deployCommands.js     # optional global deployment script
+│   ├── clearGlobalCommands.js# optional cleanup script
+│   └── handlers/
+│       ├── registerCommands.js # clientReady + guildCreate: per-server registration
+│       ├── aineko.js           # /aineko interaction
+│       ├── messageCreate.js    # follow-up messages in tracked threads
+│       ├── answerInThread.js   # placeholder -> answer or error (shared by both entry points)
+│       └── lifecycle.js        # error logging, SIGINT/SIGTERM
+├── gemini/
+│   ├── client.js             # askGemini(contents): model chain + tool loop + sources footer
+│   ├── persona.js            # system instruction
+│   └── webSearchTool.js      # tool declaration + execution (the only bridge to tavily/)
+└── tavily/
+    └── client.js             # tavilySearch(query): plain REST client
+test/                          # node:test files, one per testable module
+```
+
+## Dependency rules
+```
+index.js ─► discord/*  ─► gemini/client.js ─► gemini/webSearchTool.js ─► tavily/client.js
+              │  └──────► strings.js, threadQueue.js, discordToGemini.js
+```
+- `tavily/` imports nothing from the project. `gemini/` imports nothing from `discord/`.
+- `discord/` reaches Gemini only through `askGemini(contents)`; `contents` is the Gemini wire format, produced by
+  `discordToGemini.js`.
+- `strings.js` is a leaf: no imports. Handlers import copy from it instead of writing text inline.
+- Module-level state exists in three places only: the Gemini SDK client and model chain (`gemini/client.js`), the thread
+  id set (`threadStore.js`) and the queue map (`threadQueue.js`).
+- `process.env` is read in `index.js` (check), `gemini/client.js`, `tavily/client.js` and the two scripts. Reads in
+  `gemini/client.js` happen at import time, which is safe only because `index.js` imports `dotenv/config` first.
+
+## Flow 1 — `/aineko`
+```
+interactionCreate
+  └─ aineko.js: check channel supports threads
+       ├─ deferReply -> editReply("**Prompt :** …") -> replyMessage.startThread()
+       ├─ threadStore.addThread(thread.id)
+       └─ runExclusive(thread.id, answerInThread(thread, () => [prompt as user content]))
+```
+
+## Flow 2 — message in a tracked thread
+```
+messageCreate (not a bot, in a thread, thread tracked)
+  └─ runExclusive(thread.id, answerInThread(thread, buildContents))
+       buildContents = fetchAllThreadMessages(excluding placeholder) -> buildGeminiContents(history, botId)
+```
+
+## Shared tail — `answerInThread(thread, buildContents)`
+1. Send the placeholder (reserves the chronological slot).
+2. `contents = await buildContents(placeholder)`.
+3. `answer = await askGemini(contents)`.
+4. Edit the placeholder with `buildReplyPayload(answer)`.
+5. On any error: log, edit the placeholder with the error text (or send it when the placeholder never existed).
+
+## `askGemini(contents)` loop
+```
+generate(contents)                      # tries MODEL_CHAIN in order on 429/503/404
+repeat up to 4 times:
+    no functionCalls -> stop
+    push response.candidates[0].content unchanged
+    run web_search for each call (Tavily), collect sources, push functionResponses as a user turn
+    generate(contents)
+return response.text + "**Sources :**" footer (<= 5 deduplicated sources)
+```
+
+## Concurrency model
+Node is single-threaded; the only race is two answers for one thread. `runExclusive` chains promises per thread id, so
+the second message waits and then reads a history that includes the first answer. The map keeps one settled promise per
+thread for the life of the process (a small, bounded leak: one entry per thread seen).
+
+## Persistence
+`data/threads.json`, a JSON array of ids, rewritten in full on each addition. Path resolved from `process.cwd()` at
+import time. No locking and no atomic rename (see BACKLOG).
+
+## Extension points
+- **New slash command**: add its copy to `strings.js`, its definition in `discord/commands.js`, a handler in
+  `discord/handlers/`, attach it in `index.js`. Registration picks it up automatically.
+- **New tool for Gemini**: add a declaration and an executor next to `webSearchTool.js`, extend the tool list and the
+  dispatch in `gemini/client.js` (today the loop assumes the only tool is `web_search`).
+- **Another model provider**: replace `gemini/` behind the same `askGemini(contents)` shape; `discord/` does not change
+  except for the format produced by `discordToGemini.js`.
+- **Another store**: replace `threadStore.js` keeping `addThread` and `isTrackedThread`.
