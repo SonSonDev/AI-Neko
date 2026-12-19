@@ -42,6 +42,7 @@ export const messages = {
       `⚠️ Conversation trop longue pour tout traiter : la synthèse ne couvre que la fin, à partir du ${from}. Choisis une heure plus récente pour tout couvrir.`,
     noAccess: "Je n'ai pas le droit de lire les messages de ce salon (permissions « Voir le salon » et « Lire l'historique »).",
     commandError: 'Erreur dans /synthese:',
+    timing: (step, ms, detail) => `/synthese — ${step} : ${ms} ms${detail ? ` (${detail})` : ''}`,
   },
   aineko: {
     wrongChannelType: 'Cette commande doit être utilisée dans un salon textuel (pas dans un thread).',
@@ -53,6 +54,7 @@ export const messages = {
     noAnswer: "Je n'ai pas de réponse à donner pour l'instant.",
     genericError: 'Une erreur est survenue, réessaie plus tard.',
     threadHandlerError: 'Erreur dans messageCreate:',
+    modelAnswered: (model, ms) => `Modèle ${model} : réponse en ${ms} ms`,
     placeholderDeleteFailed: 'Impossible de supprimer le message "en train de rédiger":',
     threadHandlerErrorReply: 'Erreur en contactant Gemini, réessaie plus tard.',
     thinking: '⏳ *En train de rédiger une réponse...*',

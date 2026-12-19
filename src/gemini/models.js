@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { messages } from '../strings.js';
 
 // Modèle principal + modèles de secours essayés dans l'ordre si le précédent
 // échoue. Personnalisable via GEMINI_MODEL (principal) et GEMINI_FALLBACK_MODELS
@@ -26,16 +27,19 @@ export function isRetryableError(err) {
 
 // Builds `generate(contents, config)`: calls `generateContent({ model, contents, config })` for each
 // model of the chain until one answers; an error that is not retryable aborts at once, and when every
-// model fails the last error is thrown. `generateContent` is a parameter so tests can fake the SDK.
-export function createGenerator(generateContent, modelChain) {
+// model fails the last error is thrown. `generateContent` and `log` are parameters so tests can fake the SDK.
+export function createGenerator(generateContent, modelChain, log = console.log) {
   return async function generate(contents, config) {
     let lastErr;
     for (const model of modelChain) {
+      const startedAt = Date.now();
       try {
-        return await generateContent({ model, contents, config });
+        const result = await generateContent({ model, contents, config });
+        log(messages.gemini.modelAnswered(model, Date.now() - startedAt));
+        return result;
       } catch (err) {
         if (!isRetryableError(err)) throw err;
-        console.warn(`Modèle ${model} indisponible (${err.status}), passage au modèle suivant...`);
+        console.warn(`Modèle ${model} indisponible (${err.status}) après ${Date.now() - startedAt} ms, passage au modèle suivant...`);
         lastErr = err;
       }
     }

@@ -38,8 +38,17 @@ export function attachSyntheseCommand(client) {
 
       await interaction.deferReply();
 
+      let mark = Date.now();
+      const step = (name, detail) => {
+        const now = Date.now();
+        console.log(messages.synthese.timing(name, now - mark, detail));
+        mark = now;
+      };
+
       const { messages: history, truncated } = await fetchMessagesSince(channel, parsed.date);
+      step('lecture des messages', `${history.length} message(s)${truncated ? ', tronqué' : ''}`);
       const memberNames = await loadMemberNames(interaction.guild, collectUserIds(history));
+      step('recherche des pseudos', `${memberNames.size} pseudo(s)`);
       const participants = buildParticipants(history, { botUserId: client.user.id, memberNames });
       const transcript = buildTranscript(history, participants, { timeZone });
 
@@ -57,6 +66,8 @@ export function attachSyntheseCommand(client) {
         count: transcript.lineCount,
       });
 
+      step('appel Gemini', `${summary.length} caractères`);
+
       const incomplete = truncated || transcript.droppedCount > 0;
       const header = [
         messages.synthese.header(transcript.lineCount, from, to),
@@ -68,6 +79,7 @@ export function attachSyntheseCommand(client) {
       await interaction.editReply(
         buildReplyPayload(`${header}\n\n${summary || messages.gemini.noAnswer}`, { fileName: 'synthese.md' }),
       );
+      step('envoi de la réponse');
     } catch (err) {
       console.error(messages.synthese.commandError, err);
       const content = ACCESS_ERROR_CODES.has(err?.code) ? messages.synthese.noAccess : messages.gemini.genericError;
