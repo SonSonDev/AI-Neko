@@ -1,0 +1,58 @@
+import { GoogleGenAI } from '@google/genai';
+
+// Modèle principal + modèles de secours essayés dans l'ordre si le précédent
+// échoue. Personnalisable via GEMINI_MODEL (principal) et GEMINI_FALLBACK_MODELS
+// (liste séparée par des virgules).
+const DEFAULT_PRIMARY_MODEL = 'gemini-3.6-flash';
+const DEFAULT_FALLBACK_MODELS =
+  'gemini-3.5-flash,gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash';
+
+// Main model first, then the fallbacks in order, without repeating the main one.
+export function buildModelChain(primary, fallbackList) {
+  const fallbacks = fallbackList
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return [primary, ...fallbacks.filter((m) => m !== primary)];
+}
+
+// 429 = quota atteint, 503 = modèle temporairement surchargé, 404 = modèle
+// inexistant/retiré (ex: un ID de la chaîne qui n'est plus disponible) —
+// dans les trois cas, ça vaut le coup d'essayer le modèle suivant plutôt que
+// de faire échouer toute la requête.
+export function isRetryableError(err) {
+  return err?.status === 429 || err?.status === 503 || err?.status === 404;
+}
+
+// Builds `generate(contents, config)`: calls `generateContent({ model, contents, config })` for each
+// model of the chain until one answers; an error that is not retryable aborts at once, and when every
+// model fails the last error is thrown. `generateContent` is a parameter so tests can fake the SDK.
+export function createGenerator(generateContent, modelChain) {
+  return async function generate(contents, config) {
+    let lastErr;
+    for (const model of modelChain) {
+      try {
+        return await generateContent({ model, contents, config });
+      } catch (err) {
+        if (!isRetryableError(err)) throw err;
+        console.warn(`Modèle ${model} indisponible (${err.status}), passage au modèle suivant...`);
+        lastErr = err;
+      }
+    }
+    throw lastErr;
+  };
+}
+
+// The SDK client is created on first use: importing this module never needs the API key.
+let ai;
+
+export const generate = createGenerator(
+  (params) => {
+    ai ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    return ai.models.generateContent(params);
+  },
+  buildModelChain(
+    process.env.GEMINI_MODEL ?? DEFAULT_PRIMARY_MODEL,
+    process.env.GEMINI_FALLBACK_MODELS ?? DEFAULT_FALLBACK_MODELS,
+  ),
+);

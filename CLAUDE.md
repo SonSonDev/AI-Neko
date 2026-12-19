@@ -74,6 +74,7 @@
 ## Commands
 - `npm start` — run the bot (loads `.env` through dotenv). `npm run dev` — same with `--watch` (restarts on change).
 - `npm test` — all unit tests (`node --test`, files in `test/`).
+- `TIME_ZONE` (default `Europe/Paris`) drives `/synthese` time parsing and display; time logic stays in `src/time.js`.
 - `npm run deploy-commands` — optional global command deployment (needs `DISCORD_CLIENT_ID`; propagates in up to 1 h).
 - `npm run clear-global-commands` — remove global commands (fixes duplicates after moving to per-server registration).
 - Without `data/` the bot starts with an empty list of tracked threads; it creates the folder on first write.

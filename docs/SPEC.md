@@ -75,14 +75,39 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
   first use. Survives restarts. Ids are never removed (see BACKLOG).
 - No message content is stored by the bot.
 
-## 7. Command registration — done
-- Per server, automatically: on `clientReady` for every guild the bot is in, and on `guildCreate` for new ones.
+## 7. Slash command `/synthese` — done (unit-tested, not run live)
+`/synthese depuis:<time>` summarises what was said in the **channel or thread where it is typed**, from a start time
+up to now. Public answer; works wherever the bot can see the channel and read its history (no new permission or intent).
+- **Time formats** (`TIME_ZONE`, default `Europe/Paris`, also used to display hours):
+  - `14:30` or `14h30`: today, or yesterday when that time has not happened yet today;
+  - `2h`, `45m`, `1j`, `1j2h`, `1h30m`: that long ago. **A value ending with a unit letter is an offset**, so `1h30`
+    (no unit at the end) is the clock time 01:30. At most 366 days;
+  - `19/12 14:30`: this year, or last year when still in the future; `19/12/2025 14:30` and `2026-12-19 14:30` as written.
+  - Not understood, impossible (`31/02`, `25:00`) or in the future: ephemeral reply with examples; nothing is read.
+- **Reading**: the channel is paged backwards from the newest message and stops once it passes the start time, so only
+  the window is read. Hard cap **3000 messages**; above it the newest are kept and the answer says so.
+- **Transcript**: one line per message `[HH:MM] Name: text` in the zone, a `--- date ---` line at each day change,
+  nicknames looked up as in section 3, mentions as names, replies marked, attachments listed by file name
+  (`[pièces jointes : …]`, content not read). System messages and empty messages are skipped. Beyond **400 000
+  characters** the oldest lines are dropped (and reported).
+- **Model call**: one request, no web search, neutral summariser prompt (no persona): overview, topics, decisions,
+  open questions, names written without `@`, usually under 1500 characters. Same model chain as chat.
+- **Answer**: `**📝 Synthèse** — N message(s), du <first> au <last>`, plus a warning line when the window was cut, then
+  the summary. Within 2000 characters it is the message; otherwise the message is cut and the full text (header
+  included) is attached as `synthese.md`. No mention can ping (client default). Errors: missing access or permission
+  gets a specific message, anything else the generic one.
+- **Privacy**: the text of every message in the window, from people who never spoke to the bot, is sent to Google
+  (Gemini). It is not stored by the bot.
+
+## 8. Command registration — done
+- Both commands (`/aineko`, `/synthese`), per server, automatically: on `clientReady` for every guild the bot is in, and on `guildCreate` for new ones.
   Failures are logged per server and do not stop the others.
 - Optional `npm run deploy-commands` (global, up to 1 h to propagate) and `npm run clear-global-commands`. Both need
   `DISCORD_CLIENT_ID`.
 
-## 8. Lifecycle and errors — done
-- Startup refuses to continue if `DISCORD_BOT_TOKEN`, `GEMINI_API_KEY` or `TAVILY_API_KEY` is missing.
+## 9. Lifecycle and errors — done
+- Startup refuses to continue if `DISCORD_BOT_TOKEN`, `GEMINI_API_KEY` or `TAVILY_API_KEY` is missing, or if
+  `TIME_ZONE` is set to an unknown zone.
 - Discord client errors and unhandled rejections are logged and the process keeps running.
 - `SIGINT` / `SIGTERM`: the client is destroyed and the process exits with code 0.
 
@@ -108,9 +133,15 @@ See `.env.example` (commented) and the table in `README.md`.
 - When the 4 tool rounds are used up and the model still asks for a tool, the answer is empty and the "no answer"
   message is shown.
 - Nothing limits how often one person can call the bot, so Gemini and Tavily quotas are shared by everyone.
+  `/synthese` on a busy channel is the most expensive call (up to ~100 000 tokens) and has no cooldown either.
+- `/synthese` looks up one nickname per distinct author: a busy channel means many parallel requests to Discord.
+- A `/synthese` that exceeds 3000 messages summarises only the newest part (the answer says so).
 
 ## Tests
 `npm test` covers: thread queue, Discord→Gemini mapping, mentions (resolution, participants, linking, allowed
-mentions), history pagination, answer truncation, thread store (including restart), Tavily client. **Not covered by automated tests**: `gemini/client.js` (model chain, tool loop),
-the Discord handlers, and the startup wiring; these were tested live (the model chain with a real 429) but have no
-regression test.
+mentions), history pagination, answer and `sources.md` files, thread store (including restart), Tavily client, time
+parsing and formatting (zones, daylight saving, every accepted format), windowed fetching, transcript building, the
+model fallback chain, the summary request, and the Discord limits on command definitions.
+**Not covered by automated tests**: the tool loop of `gemini/client.js`, the Discord handlers (`aineko`, `messageCreate`,
+`synthese`, `answerInThread`) and the startup wiring. `/synthese` and the mentions flow have not been run against a real
+server.

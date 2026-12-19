@@ -12,4 +12,14 @@ export const commands = [
         .setRequired(true),
     )
     .toJSON(),
+  new SlashCommandBuilder()
+    .setName(commandCopy.synthese.name)
+    .setDescription(commandCopy.synthese.description)
+    .addStringOption((option) =>
+      option
+        .setName(commandCopy.synthese.sinceOption.name)
+        .setDescription(commandCopy.synthese.sinceOption.description)
+        .setRequired(true),
+    )
+    .toJSON(),
 ];

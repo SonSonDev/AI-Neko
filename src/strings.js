@@ -7,6 +7,14 @@ export const commandCopy = {
       description: 'Ton message pour Gemini',
     },
   },
+  synthese: {
+    name: 'synthese',
+    description: "Résume les messages de ce salon ou thread depuis une heure donnée",
+    sinceOption: {
+      name: 'depuis',
+      description: 'Heure de départ : 14:30, 2h (il y a 2 h), 45m, 1j, 19/12 14:30 ou 2026-12-19 14:30',
+    },
+  },
 };
 
 export const messages = {
@@ -21,6 +29,19 @@ export const messages = {
     unhandledRejection: 'Unhandled rejection:',
     shuttingDown: (signal) => `Signal ${signal} reçu, arrêt du bot...`,
     notifyFailedAfterError: "Impossible de notifier l'utilisateur de l'erreur:",
+    invalidTimeZone: (zone) => `TIME_ZONE invalide : ${zone} (exemple : Europe/Paris)`,
+  },
+  synthese: {
+    wrongChannelType: "Je ne peux pas lire l'historique de ce salon.",
+    invalidTime:
+      "Je n'ai pas compris l'heure. Exemples : `14:30`, `14h30`, `2h` (il y a 2 h), `45m`, `1j`, `19/12 14:30`, `2026-12-19 14:30`.",
+    futureTime: 'Cette heure est dans le futur.',
+    noMessages: (from) => `Aucun message à résumer depuis le ${from}.`,
+    header: (count, from, to) => `**📝 Synthèse** — ${count} message(s), du ${from} au ${to}`,
+    incomplete: (from) =>
+      `⚠️ Conversation trop longue pour tout traiter : la synthèse ne couvre que la fin, à partir du ${from}. Choisis une heure plus récente pour tout couvrir.`,
+    noAccess: "Je n'ai pas le droit de lire les messages de ce salon (permissions « Voir le salon » et « Lire l'historique »).",
+    commandError: 'Erreur dans /synthese:',
   },
   aineko: {
     wrongChannelType: 'Cette commande doit être utilisée dans un salon textuel (pas dans un thread).',

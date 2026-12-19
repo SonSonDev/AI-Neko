@@ -22,9 +22,17 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
   model does not know who asked. Prefix the prompt turn with the name, or exclude the echo and start from the prompt.
 - **No unit test for `answerInThread`** (edit vs send-and-delete, `allowedMentions`). Needs `askGemini` injectable, same
   refactor as `gemini/client.js`.
-- **Unit-test `gemini/client.js`.** The model chain, the tool loop and the sources footer are the heart of the bot and
-  have no regression test. Make the SDK injectable (pass `ai` or `generate` into a factory) and test: 429 → next model,
-  404 → next model, 400 → no fallback, tool round limit, source deduplication and cap.
+- **Unit-test the tool loop of `gemini/client.js`.** The model chain is tested (`createGenerator`); the loop around it
+  (tool rounds limit, source deduplication, the unchanged model turn pushed back) is not. Make `generate` and
+  `executeWebSearch` injectable.
+- **Run `/synthese` and the mentions flow on a real server**, then adjust the summary prompt on real conversations.
+  Check how long a 3000-message window takes (pagination, nickname lookups, the Gemini call) and whether the cap and
+  the 400 000-character budget are right.
+- **Cooldown on `/synthese`** ❓. It is the most expensive call of the bot.
+- **Summaries of very long windows.** Above the cap only the newest part is covered. A two-step summary (per slice, then
+  merged) would cover everything, at higher cost and complexity. Only if the cap is hit in practice.
+- **Attachments in `/synthese`.** Only file names are listed; images could be passed to the model (multimodal), which
+  also helps normal chat.
 - **Tool-round exhaustion returns an empty answer.** After 4 rounds with calls still pending the answer is empty.
   Either force a final answer without tools or return a clear message.
 - **Rate limiting.** Per-user cooldown and/or allowlist for `/aineko` and for thread messages ❓.
@@ -43,9 +51,6 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
 - **Major upgrades.** `@google/genai` 2.x → 3.x and `dotenv` 17 → 18, each as its own change with a live test. Run
   `npm outdated` at each session that touches dependencies.
 - **Structured logs.** One line per event with the thread id and a level; keeps logs usable when the bot grows.
-- **Noisy startup without configuration.** `gemini/client.js` builds the SDK client at import time, before `index.js`
-  checks the variables, so a missing key first prints two SDK warnings, then the bot's own message. Build the client
-  lazily on first use, or run the check before the other imports. Seen on 2026-12-19.
 - **Generic tool dispatch.** `gemini/client.js` hard-codes `executeWebSearch`; route by `call.name` before adding a
   second tool.
 - **Multimodal input.** Send Discord image attachments to Gemini (the API supports it).

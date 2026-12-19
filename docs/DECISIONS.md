@@ -3,6 +3,22 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — `/synthese`: summary of a channel since a time
+Developer's request: summarise a conversation from a given time. Decided with the developer: **public answer in the
+channel**, in the message when it fits, otherwise `synthese.md` attached. Recommended and applied:
+- Scope: the channel or thread where the command is typed (also useful in bot threads), no new permission or intent.
+- Time input as free text with a configurable zone (`TIME_ZONE`). A trailing unit letter means "ago", so `1h30` is a
+  clock time; French `14h30` works. Discord has no time picker, and a parser we can test beats guessing.
+- Reading backwards from the newest message and stopping at the window start: only the window is read, and when a cap
+  is hit the *recent* end is kept. Cap 3000 messages; transcript cap 400 000 characters, oldest lines dropped.
+- **One request, no map-reduce.** A flash model takes 3000 messages in one request; chunking would add code and
+  failure modes for no real gain at this audience size. Revisit only if the cap is raised a lot.
+- No web search and no persona for the summary: faster, cheaper, no drift, and the whole channel reads it.
+- The model call chain moved to `gemini/models.js` so chat and summary share it; this made the fallback logic testable
+  (`createGenerator`) and the SDK client lazy (no more SDK warnings before the missing-variable message).
+- Privacy consequence documented in README and SPEC: channel messages go to Google.
+- Not done: cooldown or role limit (QUESTIONS 1), which matters more now.
+
 ## 2026-12-19 — Sources in a separate `sources.md`, Markdown files only
 Developer's request: no sources inside the message, only in a separate `.md`, and every output file in Markdown.
 - `askGemini` returns `{ text, sources }`; the `**Sources :**` footer and its cap of 5 are gone. `sources.md` lists every

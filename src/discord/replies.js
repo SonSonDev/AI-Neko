@@ -27,8 +27,8 @@ export async function fetchAllThreadMessages(channel, { excludeId } = {}) {
 // `fullText` (défaut : `text`) est le contenu du fichier joint : il permet de
 // garder des "@Nom" lisibles dans le fichier alors que le message contient des
 // mentions <@id>. `sources` (liste `{ title, url, content }`) n'apparaît jamais
-// dans le message : elle part dans un fichier `sources.md` à part.
-export function buildReplyPayload(text, { fullText = text, sources = [] } = {}) {
+// dans le message : elle part dans un fichier `sources.md` à part. `fileName` nomme le fichier du texte complet.
+export function buildReplyPayload(text, { fullText = text, sources = [], fileName = 'reponse.md' } = {}) {
   const files = [];
   let content = text;
 
@@ -36,7 +36,7 @@ export function buildReplyPayload(text, { fullText = text, sources = [] } = {}) 
     const notice = `${copy.gemini.longAnswerNotice}\n\n`;
     const available = DISCORD_MESSAGE_LIMIT - notice.length - TRUNCATION_SUFFIX.length;
     content = notice + text.slice(0, available) + TRUNCATION_SUFFIX;
-    files.push(new AttachmentBuilder(Buffer.from(fullText, 'utf8'), { name: 'reponse.md' }));
+    files.push(new AttachmentBuilder(Buffer.from(fullText, 'utf8'), { name: fileName }));
   }
 
   if (sources.length > 0) {

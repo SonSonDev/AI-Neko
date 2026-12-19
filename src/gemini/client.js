@@ -1,48 +1,13 @@
-import { GoogleGenAI } from '@google/genai';
+import { generate } from './models.js';
 import { withParticipants } from './persona.js';
 import { webSearchTool, executeWebSearch } from './webSearchTool.js';
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const MAX_TOOL_ROUNDS = 4;
 
-// Modèle principal + modèles de secours essayés dans l'ordre si le
-// précédent échoue. Personnalisable via GEMINI_MODEL (principal) et
-// GEMINI_FALLBACK_MODELS (liste séparée par des virgules).
-const PRIMARY_MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.6-flash';
-const FALLBACK_MODELS = (
-  process.env.GEMINI_FALLBACK_MODELS ??
-  'gemini-3.5-flash,gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash'
-)
-  .split(',')
-  .map((m) => m.trim())
-  .filter(Boolean);
-const MODEL_CHAIN = [PRIMARY_MODEL, ...FALLBACK_MODELS.filter((m) => m !== PRIMARY_MODEL)];
-
-// 429 = quota atteint, 503 = modèle temporairement surchargé, 404 = modèle
-// inexistant/retiré (ex: un ID de la chaîne qui n'est plus disponible) —
-// dans les trois cas, ça vaut le coup d'essayer le modèle suivant plutôt que
-// de faire échouer toute la requête.
-function isRetryableError(err) {
-  return err?.status === 429 || err?.status === 503 || err?.status === 404;
-}
-
-async function generate(contents, systemInstruction) {
-  let lastErr;
-  for (const model of MODEL_CHAIN) {
-    try {
-      return await ai.models.generateContent({
-        model,
-        contents,
-        config: { systemInstruction, tools: [webSearchTool] },
-      });
-    } catch (err) {
-      if (!isRetryableError(err)) throw err;
-      console.warn(`Modèle ${model} indisponible (${err.status}), passage au modèle suivant...`);
-      lastErr = err;
-    }
-  }
-  throw lastErr;
-}
+// Un appel Gemini avec l'outil de recherche web déclaré ; la chaîne de modèles
+// de secours est dans models.js.
+const generateWithSearch = (contents, systemInstruction) =>
+  generate(contents, { systemInstruction, tools: [webSearchTool] });
 
 // Renvoie `{ text, sources }` : les sources (dédupliquées par URL, `{ title, url,
 // content }`) ne sont PAS ajoutées au texte, c'est à l'appelant de les présenter.
@@ -54,7 +19,7 @@ export async function askGemini(initialContents, { participantsNote } = {}) {
   const seenUrls = new Set();
   const systemInstruction = withParticipants(participantsNote);
 
-  let response = await generate(contents, systemInstruction);
+  let response = await generateWithSearch(contents, systemInstruction);
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const functionCalls = response.functionCalls;
@@ -85,7 +50,7 @@ export async function askGemini(initialContents, { participantsNote } = {}) {
     }
     contents.push({ role: 'user', parts: functionResponses });
 
-    response = await generate(contents, systemInstruction);
+    response = await generateWithSearch(contents, systemInstruction);
   }
 
   return { text: response.text ?? '', sources };

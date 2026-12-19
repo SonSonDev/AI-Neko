@@ -4,7 +4,8 @@ Doubtful behaviours that wait for an answer from the developer. Move an answered
 
 ## 1. Who may use `/aineko`?
 Today everyone on every server where the bot is present, with no cooldown. Each call costs Gemini quota and possibly
-Tavily searches. Options: keep open, add a role allowlist, add a per-user cooldown, or both.
+Tavily searches. Options: keep open, add a role allowlist, add a per-user cooldown, or both. `/synthese` makes this more pressing: one
+call on a busy channel sends up to ~100 000 tokens.
 
 ## 2. What to do with a prompt that is too long?
 `/aineko` fails when the prompt is over about 1980 characters (the echoed `**Prompt :** …` message passes 2000).
