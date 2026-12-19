@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReplyPayload, fetchAllThreadMessages } from '../src/discord/replies.js';
+import { buildReplyPayload, buildSourcesMarkdown, fetchAllThreadMessages } from '../src/discord/replies.js';
 
 // Minimal stand-in for a discord.js Collection: ordered, newest first like the real API.
 class FakeBatch extends Map {
@@ -73,11 +73,40 @@ test('buildReplyPayload truncates under 2000 characters and attaches the full te
   assert.ok(payload.content.length <= 2000);
   assert.ok(payload.content.endsWith('…'));
   assert.equal(payload.files.length, 1);
-  assert.equal(payload.files[0].name, 'reponse.txt');
+  assert.equal(payload.files[0].name, 'reponse.md');
   assert.equal(payload.files[0].attachment.toString('utf8'), text);
 });
 
 test('buildReplyPayload can attach a different full text than the message text', () => {
   const payload = buildReplyPayload('c'.repeat(3000), { fullText: 'full @Alice text' });
   assert.equal(payload.files[0].attachment.toString('utf8'), 'full @Alice text');
+});
+
+test('buildReplyPayload puts sources in sources.md only, never in the message', () => {
+  const payload = buildReplyPayload('short answer', {
+    sources: [{ title: 'Page [one]', url: 'https://example.com/a', content: 'An  excerpt\nof the page' }],
+  });
+  assert.equal(payload.content, 'short answer');
+  assert.equal(payload.files.length, 1);
+  assert.equal(payload.files[0].name, 'sources.md');
+  assert.equal(
+    payload.files[0].attachment.toString('utf8'),
+    '# Sources\n\n1. [Page one](https://example.com/a)\n   > An excerpt of the page\n',
+  );
+});
+
+test('buildReplyPayload attaches both reponse.md and sources.md for a long answer with sources', () => {
+  const payload = buildReplyPayload('d'.repeat(3000), { sources: [{ title: 'T', url: 'https://example.com' }] });
+  assert.deepEqual(
+    payload.files.map((f) => f.name),
+    ['reponse.md', 'sources.md'],
+  );
+  assert.ok(!payload.content.includes('example.com'));
+});
+
+test('buildSourcesMarkdown shortens a long excerpt and falls back to the url as title', () => {
+  const md = buildSourcesMarkdown([{ title: '', url: 'https://example.com/x', content: 'z'.repeat(500) }]);
+  assert.ok(md.includes('[https://example.com/x](https://example.com/x)'));
+  assert.ok(md.includes(`${'z'.repeat(299)}…`));
+  assert.ok(!md.includes('z'.repeat(300)));
 });

@@ -8,7 +8,8 @@ cat-girl persona (French), and can search the web when a question needs facts.
    answers there.
 2. Keep writing in that thread: every message gets an answer, with the whole thread as context.
 3. Several people can talk in the same thread; the bot sees who said what.
-4. Answers longer than 2000 characters are cut and the full text comes as a `reponse.txt` attachment.
+4. Answers longer than 2000 characters are cut and the full text comes as a `reponse.md` attachment.
+5. When the answer used web search, the sources are never in the message: they come as a separate `sources.md` attachment.
 
 Only threads created by `/aineko` are watched. Everything else on the server is ignored.
 

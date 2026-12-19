@@ -48,7 +48,8 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
   retired model). Any other error aborts the request. When the whole chain fails, the last error is raised.
 - Web search by function calling: one declared tool `web_search(query)`, run through Tavily (3 results per call).
   At most **4 tool rounds** per request. A failing search is logged and the model receives an empty result list.
-- Sources are deduplicated by URL; at most **5** are appended as `**Sources :**` with markdown links.
+- Sources are deduplicated by URL and returned next to the text (`{ text, sources }`). They are **never** written in the
+  message: they are attached as `sources.md` (see section 5). The persona tells the model not to list them itself.
 - The model turn that carries a function call is pushed back unchanged to keep its `thought_signature`.
 
 ## 5. Answer delivery — done
@@ -61,8 +62,11 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
   **new message** and the placeholder is deleted, because a mention added by an edit does not notify (to our knowledge,
   not verified live; see DECISIONS 2026-12-19). The new message lands after any message posted meanwhile.
 - Answer ≤ 2000 characters: delivered as above.
+- **Files** are always Markdown: `reponse.md` (full text of a long answer) and `sources.md` (numbered list: linked
+  title and a short excerpt, up to 300 characters). `sources.md` is attached whenever the search returned sources,
+  whatever the answer length.
 - Longer: the message holds a notice plus the beginning of the answer, ends with `…`, stays ≤ 2000 characters, and the
-  full text is attached as `reponse.txt` (with readable `@Name`, not raw ids). Linking mentions happens before the cut,
+  full text is attached as `reponse.md` (with readable `@Name`, not raw ids). Linking mentions happens before the cut,
   because `<@id>` is longer than `@Name`.
 - Empty answer: *Je n'ai pas de réponse à donner pour l'instant.*
 

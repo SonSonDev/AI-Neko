@@ -19,14 +19,15 @@ export async function answerInThread(thread, buildContents) {
   try {
     placeholder = await thread.send(messages.gemini.thinking);
     const { contents, participants } = await buildContents(placeholder);
-    const answer =
-      (await askGemini(contents, { participantsNote: describeParticipants(participants) })) ||
-      messages.gemini.noAnswer;
+    const { text: geminiText, sources } = await askGemini(contents, {
+      participantsNote: describeParticipants(participants),
+    });
+    const answer = geminiText || messages.gemini.noAnswer;
 
     const { text, mentionedIds } = linkMentions(answer, participants);
     // The attached full text keeps readable "@Name" instead of raw <@id>.
     const payload = {
-      ...buildReplyPayload(text, { fullText: answer }),
+      ...buildReplyPayload(text, { fullText: answer, sources }),
       allowedMentions: buildAllowedMentions(mentionedIds),
     };
 

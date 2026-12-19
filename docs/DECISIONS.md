@@ -3,6 +3,14 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — Sources in a separate `sources.md`, Markdown files only
+Developer's request: no sources inside the message, only in a separate `.md`, and every output file in Markdown.
+- `askGemini` returns `{ text, sources }`; the `**Sources :**` footer and its cap of 5 are gone. `sources.md` lists every
+  deduplicated source with a short excerpt. The persona no longer asks the model to cite sources at the end.
+- `reponse.txt` became `reponse.md`.
+- Side benefit: the history sent back to the model no longer contains source lists (fewer tokens, no echo of old links).
+- "Sources" means web-search sources. Past messages that still carry the old footer stay as they are.
+
 ## 2026-12-19 — Mentions and names in threads
 **Problem**: people ping each other (`@Name`) or call each other by name, and the bot did not link either to anyone:
 the model saw raw `<@123…>` ids and had no list of participants, and its own `@Name` was plain text.

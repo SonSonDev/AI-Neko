@@ -4,7 +4,6 @@ import { webSearchTool, executeWebSearch } from './webSearchTool.js';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const MAX_TOOL_ROUNDS = 4;
-const MAX_DISPLAYED_SOURCES = 5;
 
 // Modèle principal + modèles de secours essayés dans l'ordre si le
 // précédent échoue. Personnalisable via GEMINI_MODEL (principal) et
@@ -45,6 +44,8 @@ async function generate(contents, systemInstruction) {
   throw lastErr;
 }
 
+// Renvoie `{ text, sources }` : les sources (dédupliquées par URL, `{ title, url,
+// content }`) ne sont PAS ajoutées au texte, c'est à l'appelant de les présenter.
 // `participantsNote` : texte libre ajouté à la consigne système (qui est dans
 // le thread, sous quels noms) — voir persona.js.
 export async function askGemini(initialContents, { participantsNote } = {}) {
@@ -87,12 +88,5 @@ export async function askGemini(initialContents, { participantsNote } = {}) {
     response = await generate(contents, systemInstruction);
   }
 
-  const text = response.text ?? '';
-  if (sources.length === 0) return text;
-
-  const sourcesList = sources
-    .slice(0, MAX_DISPLAYED_SOURCES)
-    .map((s) => `- [${s.title}](${s.url})`)
-    .join('\n');
-  return `${text}\n\n**Sources :**\n${sourcesList}`;
+  return { text: response.text ?? '', sources };
 }

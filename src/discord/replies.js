@@ -26,16 +26,38 @@ export async function fetchAllThreadMessages(channel, { excludeId } = {}) {
 // 2000 caractères et joint le texte complet en pièce jointe si nécessaire.
 // `fullText` (défaut : `text`) est le contenu du fichier joint : il permet de
 // garder des "@Nom" lisibles dans le fichier alors que le message contient des
-// mentions <@id>.
-export function buildReplyPayload(text, { fullText = text } = {}) {
-  if (text.length <= DISCORD_MESSAGE_LIMIT) {
-    return { content: text, files: [] };
+// mentions <@id>. `sources` (liste `{ title, url, content }`) n'apparaît jamais
+// dans le message : elle part dans un fichier `sources.md` à part.
+export function buildReplyPayload(text, { fullText = text, sources = [] } = {}) {
+  const files = [];
+  let content = text;
+
+  if (text.length > DISCORD_MESSAGE_LIMIT) {
+    const notice = `${copy.gemini.longAnswerNotice}\n\n`;
+    const available = DISCORD_MESSAGE_LIMIT - notice.length - TRUNCATION_SUFFIX.length;
+    content = notice + text.slice(0, available) + TRUNCATION_SUFFIX;
+    files.push(new AttachmentBuilder(Buffer.from(fullText, 'utf8'), { name: 'reponse.md' }));
   }
 
-  const notice = `${copy.gemini.longAnswerNotice}\n\n`;
-  const available = DISCORD_MESSAGE_LIMIT - notice.length - TRUNCATION_SUFFIX.length;
-  const truncated = notice + text.slice(0, available) + TRUNCATION_SUFFIX;
-  const file = new AttachmentBuilder(Buffer.from(fullText, 'utf8'), { name: 'reponse.txt' });
+  if (sources.length > 0) {
+    files.push(new AttachmentBuilder(Buffer.from(buildSourcesMarkdown(sources), 'utf8'), { name: 'sources.md' }));
+  }
 
-  return { content: truncated, files: [file] };
+  return { content, files };
+}
+
+const SOURCE_SNIPPET_LIMIT = 300;
+
+// Contenu du fichier sources.md : une entrée numérotée par source, avec un
+// extrait de la page en citation quand il y en a un.
+export function buildSourcesMarkdown(sources) {
+  const items = sources.map((source, index) => {
+    const title = (source.title || source.url).replace(/[[\]]/g, '');
+    const snippet = (source.content ?? '').replace(/\s+/g, ' ').trim();
+    const quote = snippet
+      ? `\n   > ${snippet.length > SOURCE_SNIPPET_LIMIT ? `${snippet.slice(0, SOURCE_SNIPPET_LIMIT - 1)}…` : snippet}`
+      : '';
+    return `${index + 1}. [${title}](${source.url})${quote}`;
+  });
+  return `# Sources\n\n${items.join('\n\n')}\n`;
 }
