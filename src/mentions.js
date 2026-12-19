@@ -43,7 +43,8 @@ export function createParticipants(entries, { excludeId } = {}) {
   return { names, roster };
 }
 
-// Ids of every user whose name may be needed: authors, mentioned users, the author replied to.
+// Ids of every user whose name may be needed: authors, mentioned users, the author replied to, and the
+// person who ran the slash command that produced a bot message.
 export function collectUserIds(messages) {
   const ids = new Set();
   for (const msg of messages) {
@@ -51,6 +52,7 @@ export function collectUserIds(messages) {
     ids.add(msg.author.id);
     for (const id of msg.mentions?.users?.keys() ?? []) ids.add(id);
     if (msg.mentions?.repliedUser) ids.add(msg.mentions.repliedUser.id);
+    if (msg.interactionMetadata?.user) ids.add(msg.interactionMetadata.user.id);
   }
   return ids;
 }
@@ -64,6 +66,7 @@ export function buildParticipants(messages, { botUserId, memberNames } = {}) {
     entries.push(entryFromUser(msg.author, { memberNames, member: msg.member }));
     for (const user of msg.mentions?.users?.values() ?? []) entries.push(entryFromUser(user, { memberNames }));
     if (msg.mentions?.repliedUser) entries.push(entryFromUser(msg.mentions.repliedUser, { memberNames }));
+    if (msg.interactionMetadata?.user) entries.push(entryFromUser(msg.interactionMetadata.user, { memberNames }));
   }
   return createParticipants(entries, { excludeId: botUserId });
 }

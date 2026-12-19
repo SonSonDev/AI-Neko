@@ -11,16 +11,16 @@ export const commandCopy = {
     name: 'synthese',
     description: "Résume les messages de ce salon ou thread depuis une heure donnée",
     sinceOption: {
-      name: 'depuis',
+      name: 'since',
       description: 'Heure de départ : 14:30, 2h (il y a 2 h), 45m, 1j, 19/12 14:30 ou 2026-12-19 14:30',
     },
     modeOption: {
       name: 'mode',
       description: 'Style : résumé neutre (défaut), avec avis de Neko, ou avec avis et taquineries',
       choices: [
-        { name: 'Résumé seul (neutre)', value: 'resume' },
-        { name: 'Résumé + avis de Neko', value: 'avis' },
-        { name: 'Résumé + avis + recadrage', value: 'recadrage' },
+        { name: 'Résumé seul (neutre)', value: 'summary' },
+        { name: 'Résumé + avis de Neko', value: 'opinion' },
+        { name: 'Résumé + avis + recadrage', value: 'roast' },
       ],
     },
   },
@@ -51,6 +51,9 @@ export const messages = {
       `⚠️ Conversation trop longue pour tout traiter : la synthèse ne couvre que la fin, à partir du ${from}. Choisis une heure plus récente pour tout couvrir.`,
     noAccess: "Je n'ai pas le droit de lire les messages de ce salon (permissions « Voir le salon » et « Lire l'historique »).",
     commandError: 'Erreur dans /synthese:',
+    threadName: (from, to) => `Synthèse ${from} → ${to}`,
+    threadReason: (userTag) => `Thread de synthèse démarré par ${userTag}`,
+    threadFailed: "Impossible d'ouvrir le thread de la synthèse:",
     timing: (step, ms, detail) => `/synthese — ${step} : ${ms} ms${detail ? ` (${detail})` : ''}`,
   },
   aineko: {

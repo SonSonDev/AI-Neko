@@ -22,8 +22,9 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
 - **Verify live that an edit with a mention does not notify**, then keep or drop the send-and-delete path in
   `answerInThread`. Also check that the `members.fetch` lookups behave on a large server (one request per distinct
   author, no `GuildMembers` intent used).
-- **Name the person who started the thread.** The first history message is the bot's `**Prompt :** …` echo, so the
-  model does not know who asked. Prefix the prompt turn with the name, or exclude the echo and start from the prompt.
+- **Check live that the thread starter reaches the model.** `fetchStarterMessage` and the system-message behaviour were
+  read in discord.js, not run against Discord: verify on a real `/aineko` and `/synthese` thread that a follow-up
+  question knows the original prompt or summary.
 - **No unit test for `answerInThread`** (edit vs send-and-delete, `allowedMentions`). Needs `askGemini` injectable, same
   refactor as `gemini/client.js`.
 - **Unit-test the tool loop of `gemini/client.js`.** The model chain is tested (`createGenerator`); the loop around it
@@ -32,11 +33,11 @@ Items marked ❓ wait for an answer in `QUESTIONS.md`.
 - **Run `/synthese` and the mentions flow on a real server**, then adjust the summary prompt on real conversations.
   Check how long a 3000-message window takes (pagination, nickname lookups, the Gemini call) and whether the cap and
   the 400 000-character budget are right.
-- **Judge the `avis` and `recadrage` modes on real conversations.** Check that the opinion stays separate and short,
+- **Judge the `opinion` and `roast` modes on real conversations.** Check that the opinion stays separate and short,
   that "à vérifier" is used when unsure, that the teasing never targets people, and that nothing is posted in a heated
-  discussion. Tighten the prompt or remove `recadrage` if it misfires.
+  discussion. Tighten the prompt or remove `roast` if it misfires.
 - **Verification mode** (`/synthese … mode:verifier`): web search through the tool loop to back or correct claims, with
-  `sources.md`. Slower and costlier; only if `avis` is often wrong on facts.
+  `sources.md`. Slower and costlier; only if `opinion` is often wrong on facts.
 - **Cooldown on `/synthese`** ❓. It is the most expensive call of the bot.
 - **Summaries of very long windows.** Above the cap only the newest part is covered. A two-step summary (per slice, then
   merged) would cover everything, at higher cost and complexity. Only if the cap is hit in practice.

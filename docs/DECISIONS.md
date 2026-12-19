@@ -3,14 +3,28 @@
 Newest first. Each entry: what was decided and why. The first entries date from before this log existed and were
 recovered from the former `SPECS.md`.
 
+## 2026-12-19 — Thread under the `/synthese` summary, and the thread starter reaches the model
+Developer's request (after seeing that no thread was opened, which had been stated beforehand): open a thread under the
+summary where the bot answers, as with `/aineko`. Decided with the developer: a tracked thread that answers.
+- Created with `message.startThread()` on the summary reply, like `/aineko`; skipped inside a thread (Discord forbids
+  nesting); a failure is logged and does not lose the summary.
+- **Found while doing it**: the message a thread starts from is not part of the thread's messages (discord.js marks the
+  thread-starter message as a system message with empty content). So for `/aineko` threads too the bot never saw the
+  original prompt in follow-ups. Fix: read it with `thread.fetchStarterMessage()` and turn it into the first turns
+  (`buildStarterTurns`); the asker comes from `interactionMetadata.user` and becomes a participant. This also resolves
+  the earlier backlog item about not naming who started an `/aineko` thread.
+- Not run against Discord yet; based on discord.js source and typings (BACKLOG).
+
 ## 2026-12-19 — `/synthese` modes: neutral, opinion, teasing
+(Option and mode ids are English, on the developer's request: `since`, `mode` with `summary`, `opinion`, `roast`. The
+labels shown to users in Discord stay French. The command name `/synthese` and the time formats are unchanged.)
 Developer's request: the summary could also add information, an opinion, a critique, a clarification, or put the people
 talking back in their place. Decided with the developer (3 modes, teasing included), applying my recommendation:
-- Optional `mode`: `resume` (default, neutral), `avis`, `recadrage`. Neutral stays the default so a plain summary is
+- Optional `mode`: `summary` (default, neutral), `opinion`, `roast`. Neutral stays the default so a plain summary is
   always available and the public channel is never roasted by surprise.
 - The opinion is a **separate, labelled section** ("Le mot de Neko") after the faithful summary, so what was said and
   what the bot adds are never mixed. Persona applies to that section only.
-- `avis` and `recadrage` use the chat chain (stronger, slower); `resume` stays on the light summary model.
+- `opinion` and `roast` use the chat chain (stronger, slower); `summary` stays on the light summary model.
 - **No web search** for now: facts are corrected only when the model is sure, otherwise it writes "à vérifier". A
   verification mode with search and `sources.md` is possible later (BACKLOG); search would also add latency.
 - Guardrails on the teasing are prompt instructions only (arguments and behaviour, never personal traits, no insults,

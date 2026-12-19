@@ -69,9 +69,10 @@ interactionCreate
 ```
 messageCreate (not a bot, in a thread, thread tracked)
   └─ runExclusive(thread.id, answerInThread(thread, buildContents))
-       buildContents = fetchAllThreadMessages(excluding placeholder)
-                       -> loadMemberNames -> buildParticipants -> buildGeminiContents(history, botId, participants)
+       buildContents = [fetchAllThreadMessages(excluding placeholder), thread.fetchStarterMessage()]
+                       -> loadMemberNames -> buildParticipants -> buildGeminiContents(history, botId, participants, { starter })
                        returns { contents, participants }
+       (the starter message is not in the thread's own messages; buildStarterTurns puts it first)
 ```
 
 ## Shared tail — `answerInThread(thread, buildContents)`
@@ -90,6 +91,7 @@ interactionCreate (synthese)
        loadMemberNames -> buildParticipants -> buildTranscript   # pure text, oldest lines dropped over 400k chars
        summarizeTranscript(text, meta)               # one Gemini call, no tools
        editReply(buildReplyPayload(header + summary, { fileName: 'synthese.md' }))
+       reply.startThread(...) + threadStore.addThread   # follow-ups then go through Flow 2 (not when typed in a thread)
 ```
 
 ## `askGemini(contents)` loop

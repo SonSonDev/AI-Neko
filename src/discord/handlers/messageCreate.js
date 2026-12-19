@@ -16,11 +16,16 @@ export function attachMessageHandler(client) {
 
     await runExclusive(thread.id, () =>
       answerInThread(thread, async (placeholder) => {
-        const history = await fetchAllThreadMessages(thread, { excludeId: placeholder.id });
-        const memberNames = await loadMemberNames(thread.guild, collectUserIds(history));
-        const participants = buildParticipants(history, { botUserId: client.user.id, memberNames });
+        // The message the thread was started from is not part of the thread's own messages.
+        const [history, starter] = await Promise.all([
+          fetchAllThreadMessages(thread, { excludeId: placeholder.id }),
+          thread.fetchStarterMessage().catch(() => null),
+        ]);
+        const everyone = starter ? [starter, ...history] : history;
+        const memberNames = await loadMemberNames(thread.guild, collectUserIds(everyone));
+        const participants = buildParticipants(everyone, { botUserId: client.user.id, memberNames });
         return {
-          contents: buildGeminiContents(history, client.user.id, participants),
+          contents: buildGeminiContents(history, client.user.id, participants, { starter }),
           participants,
         };
       }),

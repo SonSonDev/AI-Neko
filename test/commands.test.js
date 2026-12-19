@@ -19,11 +19,11 @@ test('command names are unique', () => {
   assert.equal(new Set(names).size, names.length);
 });
 
-test('/synthese takes a required `depuis` and an optional `mode` limited to the supported modes', () => {
+test('/synthese takes a required `since` and an optional `mode` limited to the supported modes', () => {
   const synthese = commands.find((c) => c.name === 'synthese');
   assert.deepEqual(
     synthese.options.map((o) => o.name),
-    ['depuis', 'mode'],
+    ['since', 'mode'],
   );
   assert.equal(synthese.options[0].required, true);
   assert.ok(!synthese.options[1].required);

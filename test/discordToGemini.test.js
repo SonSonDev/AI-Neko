@@ -109,3 +109,61 @@ test('also resolves mentions inside the bot own messages, without any prefix', (
   const participants = { names: new Map([['2', 'Bobby']]) };
   assert.equal(buildGeminiContents([m], BOT_ID, participants)[0].parts[0].text, 'oui @Bobby');
 });
+
+// --- message that started the thread ---
+
+const starterMsg = ({ content, askerId = '1' } = {}) => ({
+  system: false,
+  content,
+  author: { id: BOT_ID, username: 'neko' },
+  member: null,
+  interactionMetadata: askerId ? { user: { id: askerId, username: 'jason_k', globalName: 'Jason' } } : null,
+  mentions: { users: new Map(), roles: new Map(), channels: new Map(), repliedUser: null },
+});
+
+test('an /aineko thread starts with the prompt as a user turn named after whoever ran the command', () => {
+  const participants = { names: new Map([['1', 'Jay']]) };
+  const contents = buildGeminiContents(
+    [msg({ id: BOT_ID, content: 'a haiku' }), msg({ content: 'again' })],
+    BOT_ID,
+    participants,
+    { starter: starterMsg({ content: '**Prompt :** write a haiku' }) },
+  );
+  assert.deepEqual(contents, [
+    { role: 'user', parts: [{ text: 'Jay: write a haiku' }] },
+    { role: 'model', parts: [{ text: 'a haiku' }] },
+    { role: 'user', parts: [{ text: 'alice: again' }] },
+  ]);
+});
+
+test('a thread under a summary starts with a request turn, then the summary as a model turn', () => {
+  const participants = { names: new Map([['1', 'Jay']]) };
+  const contents = buildGeminiContents([msg({ content: 'who decided that?' })], BOT_ID, participants, {
+    starter: starterMsg({ content: '**📝 Synthèse** — 3 message(s)\n\nLes gens ont décidé X.' }),
+  });
+  assert.deepEqual(contents, [
+    { role: 'user', parts: [{ text: 'Jay: (a demandé une synthèse de la conversation du salon)' }] },
+    { role: 'model', parts: [{ text: '**📝 Synthèse** — 3 message(s)\n\nLes gens ont décidé X.' }] },
+    { role: 'user', parts: [{ text: 'alice: who decided that?' }] },
+  ]);
+});
+
+test('the summary turn merges with the bot answer that follows it, keeping alternation', () => {
+  const contents = buildGeminiContents([msg({ id: BOT_ID, content: 'extra detail' })], BOT_ID, undefined, {
+    starter: starterMsg({ content: 'a summary' }),
+  });
+  assert.deepEqual(
+    contents.map((c) => c.role),
+    ['user', 'model'],
+  );
+  assert.equal(contents[1].parts[0].text, 'a summary\nextra detail');
+});
+
+test('a missing or empty starter changes nothing; without a known asker only the bot turn is kept', () => {
+  const history = [msg({ content: 'hi' })];
+  const plain = buildGeminiContents(history, BOT_ID);
+  assert.deepEqual(buildGeminiContents(history, BOT_ID, undefined, { starter: null }), plain);
+  assert.deepEqual(buildGeminiContents(history, BOT_ID, undefined, { starter: starterMsg({ content: '  ' }) }), plain);
+  const noAsker = buildGeminiContents([], BOT_ID, undefined, { starter: starterMsg({ content: 'summary', askerId: null }) });
+  assert.deepEqual(noAsker, [{ role: 'model', parts: [{ text: 'summary' }] }]);
+});

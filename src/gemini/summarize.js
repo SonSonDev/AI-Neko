@@ -12,8 +12,8 @@ Consignes :
 - Reste concis : en général moins de 1500 caractères, plus seulement si la conversation est dense. Ne cite pas chaque message.
 - Format : markdown Discord (**gras**, puces "-"), jamais de titres markdown (#).`;
 
-export const SUMMARY_MODES = ['resume', 'avis', 'recadrage'];
-export const DEFAULT_SUMMARY_MODE = 'resume';
+export const SUMMARY_MODES = ['summary', 'opinion', 'roast'];
+export const DEFAULT_SUMMARY_MODE = 'summary';
 
 // Added after the neutral summary instructions in the "avis" and "recadrage" modes. The faithful summary stays
 // first and separate; Neko's own view goes in a clearly labelled section so nobody mistakes it for what was said.
@@ -31,8 +31,8 @@ Dans "Le mot de Neko", ajoute aussi quelques taquineries (3 lignes maximum) pour
 
 // System instruction for a mode; an unknown mode falls back to the neutral summary.
 export function buildSummaryInstruction(mode) {
-  if (mode === 'avis') return summaryInstruction + opinionAddendum;
-  if (mode === 'recadrage') return summaryInstruction + opinionAddendum + teasingAddendum;
+  if (mode === 'opinion') return summaryInstruction + opinionAddendum;
+  if (mode === 'roast') return summaryInstruction + opinionAddendum + teasingAddendum;
   return summaryInstruction;
 }
 
@@ -44,7 +44,7 @@ export function buildSummaryContents(transcript, { channelName, from, to, count 
 
 // The neutral summary runs on the light summary model; giving an opinion needs the stronger chat chain.
 export async function summarizeTranscript(transcript, meta, { mode = DEFAULT_SUMMARY_MODE } = {}) {
-  const run = mode === 'avis' || mode === 'recadrage' ? generate : generateSummary;
+  const run = mode === 'opinion' || mode === 'roast' ? generate : generateSummary;
   const response = await run(buildSummaryContents(transcript, meta), {
     systemInstruction: buildSummaryInstruction(mode),
   });

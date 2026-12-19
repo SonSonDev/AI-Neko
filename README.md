@@ -13,7 +13,7 @@ cat-girl persona (French), and can search the web when a question needs facts.
 
 Only threads created by `/aineko` are watched for follow-up messages.
 
-### `/synthese depuis:<time>`
+### `/synthese since:<time>`
 Summarises what was said in the channel or thread where you type it, from the given time until now. The answer is public
 (in the message, or `synthese.md` when it is long). Accepted times:
 
@@ -27,9 +27,12 @@ Optional `mode`:
 
 | `mode` | Result |
 |---|---|
-| `Résumé seul` (default) | neutral summary |
-| `Résumé + avis de Neko` | the summary, then a separate **Le mot de Neko** section: clarifications, extra information, critique of the arguments (the bot's opinion, it can be wrong) |
-| `Résumé + avis + recadrage` | same, plus a few deadpan jabs at the *arguments and behaviour* in the conversation, never at the people themselves. Pick it knowingly: it is public |
+| `Résumé seul` (default, id `summary`) | neutral summary |
+| `Résumé + avis de Neko` (`opinion`) | the summary, then a separate **Le mot de Neko** section: clarifications, extra information, critique of the arguments (the bot's opinion, it can be wrong) |
+| `Résumé + avis + recadrage` (`roast`) | same, plus a few deadpan jabs at the *arguments and behaviour* in the conversation, never at the people themselves. Pick it knowingly: it is public |
+
+The bot opens a thread under the summary (not when you type the command inside a thread) and answers there, like in an
+`/aineko` thread, so you can ask follow-up questions about it.
 
 Up to 3000 messages are read; on a longer window the newest are kept and the answer says so. The bot needs to see the
 channel and read its history, nothing more.

@@ -21,6 +21,11 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
 - Triggered by every `messageCreate` that is: not from a bot, inside a thread, and in a thread the store knows.
 - The reply is computed from the **whole thread history** (paginated, 100 per page, oldest first), without truncation
   (explicit decision, see DECISIONS 2026-09-07). The placeholder just posted is excluded from the history.
+- **The message the thread started from** (the `**Prompt :** …` echo of `/aineko`, or the summary of `/synthese`) is not
+  among the thread's own messages: Discord only puts an empty system message there. It is read separately and put first:
+  the `/aineko` prompt becomes a user turn named after whoever ran the command; a summary becomes a user turn
+  "(asked for a summary of the channel)" followed by the summary as a model turn. Without it, follow-up questions would
+  not know what was asked or summarised. The person who ran the command counts as a participant.
 - Per thread, requests are queued: a second message waits for the first answer, so the history it sends is complete.
   Different threads run in parallel.
 
@@ -78,8 +83,12 @@ Live testing means a real Discord server and real Gemini/Tavily keys; unit tests
 - No message content is stored by the bot.
 
 ## 7. Slash command `/synthese` — done (unit-tested, not run live)
-`/synthese depuis:<time>` summarises what was said in the **channel or thread where it is typed**, from a start time
+`/synthese since:<time>` summarises what was said in the **channel or thread where it is typed**, from a start time
 up to now. Public answer; works wherever the bot can see the channel and read its history (no new permission or intent).
+- **Thread**: when typed in a channel (threads cannot hold threads), the bot opens a thread under the summary message
+  named `Synthèse <from> → <to>` and tracks it like an `/aineko` thread, so follow-up questions are answered with the
+  summary as context. If the thread cannot be created (permission, limits) the error is logged and the summary stays.
+  Typed inside a thread, no new thread is made.
 - **Time formats** (`TIME_ZONE`, default `Europe/Paris`, also used to display hours):
   - `14:30` or `14h30`: today, or yesterday when that time has not happened yet today;
   - `2h`, `45m`, `1j`, `1j2h`, `1h30m`: that long ago. **A value ending with a unit letter is an offset**, so `1h30`
@@ -92,17 +101,17 @@ up to now. Public answer; works wherever the bot can see the channel and read it
   nicknames looked up as in section 3, mentions as names, replies marked, attachments listed by file name
   (`[pièces jointes : …]`, content not read). System messages and empty messages are skipped. Beyond **400 000
   characters** the oldest lines are dropped (and reported).
-- **Modes** (optional `mode`, default `resume`): `resume` = neutral summary only; `avis` = the summary, then a separate
+- **Modes** (optional `mode`, default `summary`): `summary` = neutral summary only; `opinion` = the summary, then a separate
   section **"🐱 Le mot de Neko"** (at most 5 bullets, 700 characters): *précisions* (clarifies what stayed vague, adds a
   useful piece of information) and *critique* (contradictions, weak reasoning, unsupported claims, unanswered
-  questions), facts corrected only when sure, otherwise "à vérifier"; `recadrage` = `avis` plus up to 3 lines of teasing
+  questions), facts corrected only when sure, otherwise "à vérifier"; `roast` = `opinion` plus up to 3 lines of teasing
   in Neko's deadpan voice, aimed ONLY at arguments and behaviour in the conversation (bad faith, contradiction,
   off-topic, stubbornness), never at physique, origin, religion, health, beliefs or private life, no insults, and
   none at all when the conversation looks like a real quarrel or a sensitive subject. The modes are chosen by whoever
   types the command.
-- **Model call**: one request, no web search, neutral summariser prompt (no persona in `resume`): overview, topics, decisions,
-  open questions, names written without `@`, usually under 1500 characters. Model: `resume` uses `GEMINI_SUMMARY_MODEL` (default
-  `gemini-3.5-flash-lite`) first, then the chat chain if it fails; `avis` and `recadrage` use the chat chain directly
+- **Model call**: one request, no web search, neutral summariser prompt (no persona in `summary`): overview, topics, decisions,
+  open questions, names written without `@`, usually under 1500 characters. Model: `summary` uses `GEMINI_SUMMARY_MODEL` (default
+  `gemini-3.5-flash-lite`) first, then the chat chain if it fails; `opinion` and `roast` use the chat chain directly
   (opinions need the stronger model).
 - **Answer**: `**📝 Synthèse** — N message(s), du <first> au <last>`, plus a warning line when the window was cut, then
   the summary. Within 2000 characters it is the message; otherwise the message is cut and the full text (header
@@ -136,8 +145,8 @@ See `.env.example` (commented) and the table in `README.md`.
   characters. Found by reading the code, not reproduced live. See QUESTIONS and BACKLOG.
 - The full history is sent on every message. A very long thread eventually hits the model's context limit or becomes
   slow and costly. Accepted for now (DECISIONS 2026-09-07).
-- In a thread, the person who typed the `/aineko` prompt is not named in the history: the first message is the bot's
-  `**Prompt :** …` echo, seen as a model turn without author (BACKLOG).
+- A long summary is cut in its message (full text in `synthese.md`): follow-up questions in its thread only see the cut
+  text, because attachments are not read.
 - The bot answers every message of a tracked thread, including people talking to each other (QUESTIONS 1).
 - Attachments, images and embeds are ignored: only message text reaches Gemini.
 - A restart during an answer leaves its placeholder on "En train de rédiger…", and that text then appears in the
@@ -147,7 +156,7 @@ See `.env.example` (commented) and the table in `README.md`.
 - Nothing limits how often one person can call the bot, so Gemini and Tavily quotas are shared by everyone.
   `/synthese` on a busy channel is the most expensive call (up to ~100 000 tokens) and has no cooldown either.
 - `/synthese` looks up one nickname per distinct author: a busy channel means many parallel requests to Discord.
-- `avis` / `recadrage`: the opinion is the model's, can be wrong, and the "à vérifier" rule and the teasing limits are
+- `opinion` / `roast`: the opinion is the model's, can be wrong, and the "à vérifier" rule and the teasing limits are
   instructions the model may misapply; not judged on real conversations yet. No web search to back the facts.
 - A `/synthese` that exceeds 3000 messages summarises only the newest part (the answer says so).
 

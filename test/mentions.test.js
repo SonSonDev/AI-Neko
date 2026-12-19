@@ -179,3 +179,13 @@ test('buildAllowedMentions only allows the listed users: no everyone, here, role
   assert.deepEqual(buildAllowedMentions(['1', '2']), { parse: [], users: ['1', '2'], repliedUser: false });
   assert.deepEqual(buildAllowedMentions(), { parse: [], users: [], repliedUser: false });
 });
+
+test('the person who ran a slash command is a participant, even if they never wrote in the thread', () => {
+  const starter = { ...msg({ author: user('9', 'neko_bot', 'Neko') }), interactionMetadata: { user: alice } };
+  assert.ok(collectUserIds([starter]).has('1'));
+  const p = buildParticipants([starter], { botUserId: '9' });
+  assert.deepEqual(
+    p.roster.map((r) => r.id),
+    ['1'],
+  );
+});

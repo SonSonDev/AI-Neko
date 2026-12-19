@@ -29,14 +29,14 @@ test('the summary instruction forbids "@" for names and markdown headings', () =
 });
 
 test('the neutral mode is the default and uses the plain summary instruction', () => {
-  assert.equal(DEFAULT_SUMMARY_MODE, 'resume');
-  assert.equal(buildSummaryInstruction('resume'), summaryInstruction);
+  assert.equal(DEFAULT_SUMMARY_MODE, 'summary');
+  assert.equal(buildSummaryInstruction('summary'), summaryInstruction);
   assert.equal(buildSummaryInstruction('nonsense'), summaryInstruction);
   assert.equal(buildSummaryInstruction(undefined), summaryInstruction);
 });
 
 test('the avis mode keeps the summary first and adds a separate, labelled section without teasing', () => {
-  const text = buildSummaryInstruction('avis');
+  const text = buildSummaryInstruction('opinion');
   assert.ok(text.startsWith(summaryInstruction));
   assert.match(text, /Le mot de Neko/);
   assert.match(text, /Précisions/);
@@ -46,8 +46,8 @@ test('the avis mode keeps the summary first and adds a separate, labelled sectio
 });
 
 test('the recadrage mode adds teasing with explicit limits', () => {
-  const text = buildSummaryInstruction('recadrage');
-  assert.ok(text.startsWith(buildSummaryInstruction('avis')));
+  const text = buildSummaryInstruction('roast');
+  assert.ok(text.startsWith(buildSummaryInstruction('opinion')));
   assert.match(text, /remettre les participants à leur place/);
   assert.match(text, /UNIQUEMENT leurs arguments et leur comportement/);
   assert.match(text, /Interdit : les insultes/);
@@ -55,6 +55,6 @@ test('the recadrage mode adds teasing with explicit limits', () => {
 });
 
 test('every mode has an instruction and the modes are the three announced ones', () => {
-  assert.deepEqual(SUMMARY_MODES, ['resume', 'avis', 'recadrage']);
+  assert.deepEqual(SUMMARY_MODES, ['summary', 'opinion', 'roast']);
   assert.equal(new Set(SUMMARY_MODES.map(buildSummaryInstruction)).size, 3);
 });
